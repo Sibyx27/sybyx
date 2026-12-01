@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PppSbUKFZK1MwyHmDJaMP1YHZqvmkX8iB3SWa1sshko=' 'sha256-niLaNGLjSVsZp35Xfbe/A/aZpf7qQiY6WjACUNM8qVo='; worker-src 'self'; manifest-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PppSbUKFZK1MwyHmDJaMP1YHZqvmkX8iB3SWa1sshko=' 'sha256-Q9f6nMzRRzzzVeMo/7AdchQ7Lz6dO+Bo89cZ6mOknoQ='; worker-src 'self'; manifest-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
@@ -102,6 +102,7 @@ h2 small{font-family:var(--body);font-size:12px;font-weight:500;color:var(--encr
 .client{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .fid{grid-column:1/-1;font-size:13px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .tampons{display:flex;gap:3px}
+.qui{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
 .tampons i{width:13px;height:13px;border-radius:50%;border:1.5px solid var(--bleu)}
 .tampons i.on{background:var(--bleu)}
 .offert{background:var(--ok-doux);color:var(--ok);border-radius:8px;padding:8px 10px;font-weight:600;font-size:13px;display:flex;gap:8px;align-items:center}
@@ -312,6 +313,8 @@ function semerDemo(){
 // ———— État écran ————
 let vue="caisse", ouvert=false, onglet="bilan";
 let panier=[], coif=null, paie="Espèces", ctel="", cnom="", offrir=false, rdvLie=null;
+// Carte famille : cqui = "" (le titulaire du numéro), l'id d'un enfant, ou "new" (nouvel enfant à créer)
+let cqui="", cenfNom="", dernierEnf=null;
 let confAnnul=null, confReset=false, recherche="";
 let editMat=null, ratD=null, annulCode=null, sansNum=null, lierT=null, cpar="", cbon=false, dernierPar=null, qCoif="", confDel=null, editProd=null, etapeA=1, cok=false, cann="", dernier=null, ficheTel=null, filtreC="tous", confSup=false, impData=null, voirMdp=false;
 function toast(m){const t=document.getElementById("toast");t.textContent=m;t.hidden=false;clearTimeout(toast.k);toast.k=setTimeout(()=>t.hidden=true,1800)}
@@ -364,8 +367,8 @@ function absents(){const lim=Date.now()-(conf.absJ||30)*JOUR;return listeCli().f
 function annivProches(){const res=[];for(let i=0;i<7;i++){const d=new Date(Date.now()+i*JOUR),k=String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");listeCli().filter(c=>c.ok&&c.anniv===k).forEach(c=>res.push({...c,dans:i}))}return res}
 function toutesVentes(){const r=[];try{Object.keys(localStorage).filter(k=>k.startsWith("cf1:j:")).forEach(k=>{const j=k==="cf1:j:"+cle?jour:JSON.parse(localStorage.getItem(k));(j.ventes||[]).forEach(v=>{if(!v.annule)r.push({k,v})})})}catch(e){}return r}
 // Le nombre de visites ne peut jamais être plus petit que le nombre de passages enregistrés avec ce numéro
-function recompterVisites(){const st={};toutesVentes().forEach(({v})=>{if(!v.tel)return;const o=st[v.tel]=st[v.tel]||{n:0,dep:0,der:0};o.n++;o.dep+=v.total;o.der=Math.max(o.der,v.t)});
-  let ch=false;Object.entries(st).forEach(([t,o])=>{const c=clients[t];if(!c)return;if((c.v||0)<o.n){c.v=o.n;ch=true}if((c.dep||0)<o.dep){c.dep=o.dep;ch=true}if((c.der||0)<o.der){c.der=o.der;ch=true}});if(ch)saveC();return ch}
+function recompterVisites(){const st={};toutesVentes().forEach(({v})=>{if(!v.tel)return;const o=st[v.tel]=st[v.tel]||{n:0,dep:0,der:0,e:{}};if(v.enf)o.e[v.enf]=(o.e[v.enf]||0)+1;else o.n++;o.dep+=v.total;o.der=Math.max(o.der,v.t)});
+  let ch=false;Object.entries(st).forEach(([t,o])=>{const c=clients[t];if(!c)return;if((c.v||0)<o.n){c.v=o.n;ch=true}enfants(c).forEach(x=>{const n=o.e[x.id]||0;if((x.v||0)<n){x.v=n;ch=true}});if((c.dep||0)<o.dep){c.dep=o.dep;ch=true}if((c.der||0)<o.der){c.der=o.der;ch=true}});if(ch)saveC();return ch}
 const memeNom=(a,b)=>{const f=x=>String(x||"").replace(" (exemple)","").trim().toLowerCase();return f(a)&&f(a)===f(b)};
 function passagesSansNumero(c){return toutesVentes().filter(({v})=>!v.tel&&v.nom&&(memeNom(v.nom,c.nom)||memeNom(v.nom,prenom(c)))).sort((a,b)=>b.v.t-a.v.t)}
 function historique(t){const r=[];try{Object.keys(localStorage).filter(k=>k.startsWith("cf1:j:")).forEach(k=>{const j=JSON.parse(localStorage.getItem(k));(j.ventes||[]).filter(v=>!v.annule&&v.tel===t).forEach(v=>r.push(v))})}catch(e){}return r.sort((a,b)=>b.t-a.t).slice(0,20)}
@@ -398,7 +401,8 @@ function controlerSauvegarde(o){if(!o||typeof o!=="object"||typeof o.data!=="obj
     cf.salon=String(cf.salon||"Mon salon").slice(0,60);cf.tel=/^\d{8}$/.test(cf.tel||"")?cf.tel:"";cf.fid=Math.min(50,Math.max(2,parseInt(cf.fid)||10));cf.par=Math.max(0,parseInt(cf.par)||0);data["cf1:conf"]=JSON.stringify(cf)}
   const cl=JSON.parse(data["cf1:cli"]||"{}"),propre={};if(typeof cl!=="object"||Array.isArray(cl))throw new Error("clients");
   Object.entries(cl).forEach(([t,c])=>{if(!/^\d{8}$/.test(t)||!c||typeof c!=="object")return;propre[t]={...c,nom:String(c.nom||"").slice(0,80),v:Math.max(0,parseInt(c.v)||0),dep:Math.max(0,Number(c.dep)||0),der:Number(c.der)||null,ok:c.ok===true,
-    anniv:/^\d{2}-\d{2}$/.test(c.anniv||"")?c.anniv:"",note:String(c.note||"").slice(0,1000),bonus:Math.max(0,parseInt(c.bonus)||0),filleuls:Math.max(0,parseInt(c.filleuls)||0),par:/^\d{8}$/.test(c.par||"")?c.par:undefined}});
+    anniv:/^\d{2}-\d{2}$/.test(c.anniv||"")?c.anniv:"",note:String(c.note||"").slice(0,1000),bonus:Math.max(0,parseInt(c.bonus)||0),filleuls:Math.max(0,parseInt(c.filleuls)||0),par:/^\d{8}$/.test(c.par||"")?c.par:undefined,
+    enf:Array.isArray(c.enf)?c.enf.filter(e=>e&&typeof e.id==="string").slice(0,20).map(e=>({id:e.id.slice(0,20),nom:String(e.nom||"").slice(0,60),v:Math.max(0,parseInt(e.v)||0),der:Number(e.der)||null,prem:Number(e.prem)||null})):undefined}});
   data["cf1:cli"]=JSON.stringify(propre);
   const photos=(Array.isArray(o.photos)?o.photos:[]).filter(x=>x&&typeof x.id==="string"&&/^\d{8}$/.test(x.tel)&&typeof x.data==="string"&&x.data.startsWith("data:image/jpeg;base64,")&&x.data.length<3e6).map(x=>({id:x.id.slice(0,40),tel:x.tel,t:Number(x.t)||Date.now(),data:x.data}));
   return{date:Number(o.date)||Date.now(),data,photos,ancien:!o.chiffre}}
@@ -429,7 +433,12 @@ function bandeauSauv(){
   return `<div class="alerte-code sauv"><span>Sauvegarde du jour pas encore faite</span><button class="go" data-sauvj>${sauvPrete?"📤 Envoyer sur WhatsApp":"💾 Sauvegarder"}</button></div>`}
 
 function totalPanier(){let t=panier.reduce((a,i)=>a+i.p*i.q,0);if(offrir){const s=panier.filter(i=>i.k==="s");if(s.length)t-=Math.min(...s.map(i=>i.p))}if(cbon&&conf.par)t-=Math.min(t,conf.par);return t}
-function fidelite(tel){const c=clients[telNet(tel)];const v=c?c.v:0;return{v,c,pret:v>0&&(v%conf.fid===conf.fid-1)}}
+// Les enfants n'ont pas de téléphone : ils sont rattachés au numéro d'un parent, chacun avec sa propre carte (demande de Thiam, 01/12/2026).
+const enfants=c=>(c&&Array.isArray(c.enf))?c.enf:[];
+function fidelite(tel){const c=clients[telNet(tel)];
+  if(cqui==="new")return{v:0,c:null,pret:false,enf:true};
+  if(cqui){const e=enfants(c).find(x=>x.id===cqui);if(e){const v=e.v||0;return{v,c:e,pret:v>0&&(v%conf.fid===conf.fid-1),enf:true}}}
+  const v=c?c.v:0;return{v,c,pret:v>0&&(v%conf.fid===conf.fid-1)}}
 
 // ———— Avances aux coiffeurs (sur le mois en cours) ————
 function joursDuMois(){const r=[],d=new Date(),n=d.getDate();for(let i=1;i<=n;i++){const x=new Date(d.getFullYear(),d.getMonth(),i),k=cleJ(x);r.push(k===cle?jour:lire("cf1:j:"+k,{ventes:[],dep:[]}))}return r}
@@ -438,7 +447,7 @@ function moisCoif(){const r={};actifs(conf.coiffeurs).forEach(c=>r[c.id]={ca:0,a
   return r}
 function annuler(t,par){const v=jour.ventes.find(x=>x.t===t);if(!v||v.annule)return;v.annule=true;v.annuleA=Date.now();v.annulePar=par;
   v.items.filter(i=>i.k==="p").forEach(i=>{const p=conf.produits.find(x=>x.id===i.id);if(p&&p.stock!=null)p.stock+=i.q});saveConf();
-  if(v.tel&&clients[v.tel]){clients[v.tel].v=Math.max(0,(clients[v.tel].v||0)-1);saveC()}saveJ();toast("Passage annulé")}
+  if(v.tel&&clients[v.tel]){if(v.enf){const e=enfants(clients[v.tel]).find(x=>x.id===v.enf);if(e)e.v=Math.max(0,(e.v||0)-1)}else clients[v.tel].v=Math.max(0,(clients[v.tel].v||0)-1);saveC()}saveJ();toast("Passage annulé")}
 function stats(j){
   const v=j.ventes.filter(x=>!x.annule), ca=v.reduce((a,x)=>a+x.total,0), dep=j.dep.reduce((a,x)=>a+x.m,0);
   const pay={}, parC={}; let serv=0, prod=0, cout=0, nCli=0;
@@ -485,25 +494,32 @@ function blocClient(){const n=telNet(ctel).length===8;
   return`<div class="lbl">Client</div><div class="client boite${n?" connu":""}" id="cliBoite"><input id="ctel" inputmode="tel" placeholder="Téléphone du client" value="${esc(ctel)}" autocomplete="off"><input id="cnom" placeholder="Prénom (ou chercher un nom)" value="${esc(cnom)}" autocomplete="off"><div id="sugg" class="sugg">${suggestions()}</div><div id="cliPlus" style="display:contents">${cliPlus()}</div></div>`}
 // Partie du bloc client qui change selon le numéro tapé (mise à jour sans toucher aux cases de saisie, pour ne pas fermer le clavier de la tablette)
 function cliPlus(){let h="";
-  const f=fidelite(ctel), n=telNet(ctel).length===8;
-  if(n){h+=`<div class="fid"><span class="tampons">${Array.from({length:conf.fid},(_,i)=>`<i class="${i<f.v%conf.fid?"on":""}"></i>`).join("")}</span><span>${f.c?f.v+" visite"+(f.v>1?"s":""):"Nouveau client"}</span></div>`;
-    if(f.pret)h+=`<label class="offert full" style="grid-column:1/-1"><input type="checkbox" id="offrir" ${offrir?"checked":""} style="width:auto"> ${conf.fid}e visite : prestation offerte</label>`;
-    if(!f.c||!f.c.anniv)h+=`<input id="cann" inputmode="numeric" placeholder="Anniversaire jj/mm (facultatif)" value="${esc(cann)}" style="grid-column:1/-1">`;
-    if(f.c&&f.c.bonus>0&&conf.par)h+=`<label class="offert full" style="grid-column:1/-1"><input type="checkbox" id="cbon" ${cbon?"checked":""} style="width:auto"> Parrainage : −${F(conf.par)} (${f.c.bonus} réduction${f.c.bonus>1?"s":""} à utiliser)</label>`;
-    if(!f.c&&conf.par)h+=`<input id="cpar" inputmode="tel" placeholder="Envoyé par un client ? Son numéro (facultatif)" value="${esc(cpar)}" style="grid-column:1/-1">`;
-    if(!f.c||!f.c.ok)h+=`<label class="consent"><input type="checkbox" id="cok" ${cok?"checked":""}> Le client accepte de recevoir les messages du salon sur WhatsApp (promos, rappels)</label>`;}
-  if(!n)h+=`<p class="note" style="grid-column:1/-1;margin:0">Tapez le numéro : le client est enregistré tout seul à l'encaissement et sa visite compte pour la fidélité.</p>`;
+  const n=telNet(ctel).length===8, par=n?clients[telNet(ctel)]:null;
+  if(n){
+    // Pour qui est la coupe : le titulaire du numéro, ou un de ses enfants (chacun sa carte)
+    h+=`<div class="qui"><button class="chip" data-qui="" aria-pressed="${!cqui}">👤 ${esc(prenom(par)||cnom.trim().split(/\s+/)[0]||"Le client")}</button>${enfants(par).map(e=>`<button class="chip" data-qui="${e.id}" aria-pressed="${cqui===e.id}">🧒 ${esc(e.nom)}</button>`).join("")}<button class="chip" data-qui="new" aria-pressed="${cqui==="new"}">+ Enfant</button></div>`;
+    if(cqui==="new")h+=`<input id="cenf" placeholder="Prénom de l'enfant" value="${esc(cenfNom)}" style="grid-column:1/-1" autocomplete="off">`;
+    const f=fidelite(ctel);
+    h+=`<div class="fid"><span class="tampons">${Array.from({length:conf.fid},(_,i)=>`<i class="${i<f.v%conf.fid?"on":""}"></i>`).join("")}</span><span>${f.c?(f.enf?"🧒 "+esc(f.c.nom)+" : ":"")+f.v+" visite"+(f.v>1?"s":""):(f.enf?"Nouvel enfant : sa carte démarre aujourd'hui":"Nouveau client")}</span></div>`;
+    if(f.pret)h+=`<label class="offert full" style="grid-column:1/-1"><input type="checkbox" id="offrir" ${offrir?"checked":""} style="width:auto"> ${conf.fid}e visite${f.enf?" de "+esc(f.c.nom):""} : prestation offerte</label>`;
+    if(!f.enf){
+      if(!f.c||!f.c.anniv)h+=`<input id="cann" inputmode="numeric" placeholder="Anniversaire jj/mm (facultatif)" value="${esc(cann)}" style="grid-column:1/-1">`;
+      if(f.c&&f.c.bonus>0&&conf.par)h+=`<label class="offert full" style="grid-column:1/-1"><input type="checkbox" id="cbon" ${cbon?"checked":""} style="width:auto"> Parrainage : −${F(conf.par)} (${f.c.bonus} réduction${f.c.bonus>1?"s":""} à utiliser)</label>`;
+      if(!f.c&&conf.par)h+=`<input id="cpar" inputmode="tel" placeholder="Envoyé par un client ? Son numéro (facultatif)" value="${esc(cpar)}" style="grid-column:1/-1">`;}
+    if(!par||!par.ok)h+=`<label class="consent"><input type="checkbox" id="cok" ${cok?"checked":""}> Le client accepte de recevoir les messages du salon sur WhatsApp (promos, rappels)</label>`;}
+  if(!n)h+=`<p class="note" style="grid-column:1/-1;margin:0">Tapez le numéro : le client est enregistré tout seul à l'encaissement et sa visite compte pour la fidélité. Pour un enfant : le numéro d'un parent, puis « + Enfant ».</p>`;
   return h}
 function majClient(){const b=document.getElementById("cliBoite");if(!b)return render();
   b.classList.toggle("connu",telNet(ctel).length===8);document.getElementById("cliPlus").innerHTML=cliPlus();document.getElementById("sugg").innerHTML=suggestions();if(vue==="caisse")rPanier()}
 function suggestions(){const d=String(ctel||"").replace(/\D/g,""),q=(cnom||"").trim().toLowerCase();if(d.length===8)return"";
   let l=[];if(d.length>=3)l=listeCli().filter(c=>c.t.includes(d.slice(-8)));else if(q.length>=2)l=listeCli().filter(c=>(c.nom||"").toLowerCase().includes(q));
   l=l.sort((a,b)=>(b.der||0)-(a.der||0)).slice(0,4);
-  return l.length?`<span class="sous">Déjà client ?</span>`+l.map(c=>`<button class="chip" data-pick="${c.t}">${esc(c.nom||"Sans nom")} · ${esc(masque(c.t))}</button>`).join(""):""}
+  const le=q.length>=2&&d.length<3?listeCli().flatMap(c=>enfants(c).filter(e=>(e.nom||"").toLowerCase().includes(q)).map(e=>({c,e}))).slice(0,3):[];
+  return (l.length||le.length)?`<span class="sous">Déjà client ?</span>`+l.map(c=>`<button class="chip" data-pick="${c.t}">${esc(c.nom||"Sans nom")} · ${esc(masque(c.t))}</button>`).join("")+le.map(({c,e})=>`<button class="chip" data-pick="${c.t}" data-pickenf="${e.id}">🧒 ${esc(e.nom)} (${esc(prenom(c)||masque(c.t))})</button>`).join(""):""}
 function vCaisse(){
   let h=((jour.ventes.length||Object.keys(clients).length)?bandeauSauv():"")+alerteStock();
   const f=fidelite(ctel);
-  if(dernier&&clients[dernier]){const c={t:dernier,...clients[dernier]};h+=`<div class="merci"><span>Encaissé pour <b>${esc(c.nom||c.t)}</b>. Lui envoyer un merci sur WhatsApp ?</span><a class="wa" href="${waLien(c.t,texteMsg("merci",c))}" target="_blank" rel="noopener" data-env="merci|${c.t}">Envoyer</a><label class="mini" for="phIn" data-phpour="${c.t}" style="cursor:pointer">📷 Photo</label><button class="mini" data-nomerci>Non</button></div>`;
+  if(dernier&&clients[dernier]){const ke=dernierEnf&&enfants(clients[dernier]).find(x=>x.id===dernierEnf);const c=ke?{t:dernier,...clients[dernier],nom:ke.nom,v:ke.v,bonus:0}:{t:dernier,...clients[dernier]};h+=`<div class="merci"><span>Encaissé pour <b>${esc(c.nom||c.t)}</b>. Lui envoyer un merci sur WhatsApp ?</span><a class="wa" href="${waLien(c.t,texteMsg("merci",c))}" target="_blank" rel="noopener" data-env="merci|${c.t}">Envoyer</a><label class="mini" for="phIn" data-phpour="${c.t}" style="cursor:pointer">📷 Photo</label><button class="mini" data-nomerci>Non</button></div>`;
     if(dernierPar&&clients[dernierPar]){const pa={t:dernierPar,...clients[dernierPar]};h+=`<div class="merci"><span><b>${esc(pa.nom||pa.t)}</b> a envoyé ce client : il gagne −${F(conf.par)} sur sa prochaine visite. Le lui dire ?</span><a class="wa" href="${waLien(pa.t,remplir("Merci {prenom} de nous avoir envoyé "+(prenom(c)||"un ami")+" ! 🙏 Ta prochaine visite chez {salon} : "+F(conf.par)+" de réduction.",pa))}" target="_blank" rel="noopener" data-env="par|${pa.t}">Envoyer</a></div>`}}
   if(sansNum!=null){const x=jour.ventes.find(v=>v.t===sansNum&&!v.tel&&!v.annule);if(x)h+=`<div class="merci"><span>Encaissé <b>sans client</b>. L'enregistrer maintenant ?</span><div class="form full" style="width:100%"><input id="lierTel" inputmode="tel" placeholder="Téléphone"><input id="lierNom" placeholder="Prénom" value="${esc(x.nom||"")}"><button class="btn" data-lierok="${x.t}">Enregistrer</button><button class="mini" data-nosans>Non merci</button></div></div>`}
   h+=`<div class="lbl">Coiffeur</div><div class="chips">${actifs(conf.coiffeurs).map(c=>`<button class="chip" data-coif="${c.id}" aria-pressed="${c.id===coif}">${esc(c.n)}</button>`).join("")}</div>`;
@@ -522,7 +538,7 @@ function vCaisse(){
 function rPanier(){
   const t=totalPanier(), manque=panier.some(i=>i.libre&&!(i.p>0)), ok=panier.length&&coif&&!manque;
   document.getElementById("panier").innerHTML=`<div class="in">
-    ${panier.length?(telNet(ctel).length===8?`<div class="sous">👤 <b>${esc(cnom||telNet(ctel))}</b> · ${(clients[telNet(ctel)]||{}).v||0} visite(s) avant celle-ci</div>`:`<button class="sous" data-allerclient style="text-align:left;color:var(--alerte);font-weight:700">👤 Pas de client : toucher ici pour l'ajouter</button>`):""}
+    ${panier.length?(telNet(ctel).length===8?(cqui?`<div class="sous">🧒 <b>${esc(cqui==="new"?(cenfNom.trim()||"Enfant à nommer"):((enfants(clients[telNet(ctel)]).find(x=>x.id===cqui)||{}).nom||"Enfant"))}</b> · ${fidelite(ctel).v} visite(s) avant celle-ci</div>`:`<div class="sous">👤 <b>${esc(cnom||telNet(ctel))}</b> · ${(clients[telNet(ctel)]||{}).v||0} visite(s) avant celle-ci</div>`):`<button class="sous" data-allerclient style="text-align:left;color:var(--alerte);font-weight:700">👤 Pas de client : toucher ici pour l'ajouter</button>`):""}
     <div class="lignes">${panier.length?panier.map((i,x)=>`${i.q>1?i.q+"× ":""}${esc(i.n)}${i.libre?` <input class="libre" id="libre${x}" data-libre="${x}" type="number" inputmode="numeric" placeholder="Prix F" value="${i.p||""}" aria-label="Prix de ${esc(i.n)}">`:""}<button data-moins="${x}" aria-label="Retirer">−</button>`).join(" · "):"Ticket vide"}${rdvLie?" · <b>RDV</b>":""}</div>
     <div class="row"><div class="chips">${PAIES.map(p=>`<button class="chip" data-paie="${p}" aria-pressed="${p===paie}">${p}</button>`).join("")}</div><span class="total num" id="totalP">${F(t)}</span></div>
     <div class="row">${panier.length?`<button class="sec" data-vider>Vider</button>`:""}<button class="go" id="goBtn" data-encaisser ${ok?"":"disabled"}>${panier.length&&!coif?"Choisir le coiffeur":manque?"Indiquer le prix":"Encaisser"}</button></div></div>`;
@@ -564,13 +580,13 @@ function vRdv(){
 function vClients(){
   if(ficheTel&&clients[ficheTel])return vFiche(ficheTel);
   const tous=listeCli(),lim=Date.now()-(conf.absJ||30)*JOUR,FI={tous:"Tous",ok:"Acceptent les messages",sans:"Sans accord",abs:"Absents"};
-  let arr=tous.filter(c=>!recherche||c.t.includes(recherche)||(c.nom||"").toLowerCase().includes(recherche.toLowerCase()));
+  let arr=tous.filter(c=>!recherche||c.t.includes(recherche)||(c.nom||"").toLowerCase().includes(recherche.toLowerCase())||enfants(c).some(e=>(e.nom||"").toLowerCase().includes(recherche.toLowerCase())));
   if(filtreC==="ok")arr=arr.filter(c=>c.ok);if(filtreC==="sans")arr=arr.filter(c=>!c.ok);if(filtreC==="abs")arr=arr.filter(c=>c.der&&c.der<lim);
   arr.sort((a,b)=>(b.v||0)-(a.v||0));
   let h=`<h2>Clients <small>${tous.length} enregistrés · ${tous.filter(c=>c.ok).length} acceptent les messages</small></h2><input id="cherche" placeholder="Chercher un nom ou un numéro" value="${esc(recherche)}">`;
   h+=`<div class="chips" style="margin-top:8px">${Object.entries(FI).map(([k,l])=>`<button class="chip" data-filtre="${k}" aria-pressed="${k===filtreC}">${l}</button>`).join("")}</div>`;
   h+=`<p class="note">Touchez un client pour voir sa fiche. La ${conf.fid}e visite est offerte.</p><div class="liste" style="margin-top:8px">`;
-  h+=arr.length?arr.map(c=>{const r=(c.v||0)%conf.fid;return`<button class="li clic" data-fiche="${c.t}"><span class="d">${esc(c.nom||"Sans nom")} ${c.ok?"":`<span class="pill neutre">sans accord</span>`}<small>${esc(ouvert?c.t:masque(c.t))} · ${c.der?"dernière visite "+dateC(c.der):"jamais venu"}${c.dep&&ouvert?" · "+F(c.dep):""}</small></span><span class="acts" style="flex-direction:column;align-items:flex-end;gap:4px"><span class="tampons">${Array.from({length:conf.fid},(_,i)=>`<i class="${i<r?"on":""}"></i>`).join("")}</span><span class="sous">${c.v||0} visite${(c.v||0)>1?"s":""}${r===conf.fid-1?" · <b style=\"color:var(--ok)\">prochaine offerte</b>":""}</span></span></button>`}).join(""):`<div class="vide">Aucun client trouvé.</div>`;
+  h+=arr.length?arr.map(c=>{const r=(c.v||0)%conf.fid;return`<button class="li clic" data-fiche="${c.t}"><span class="d">${esc(c.nom||"Sans nom")} ${c.ok?"":`<span class="pill neutre">sans accord</span>`}<small>${esc(ouvert?c.t:masque(c.t))} · ${c.der?"dernière visite "+dateC(c.der):"jamais venu"}${c.dep&&ouvert?" · "+F(c.dep):""}${enfants(c).length?" · 🧒 "+enfants(c).map(e=>esc(e.nom)).join(", "):""}</small></span><span class="acts" style="flex-direction:column;align-items:flex-end;gap:4px"><span class="tampons">${Array.from({length:conf.fid},(_,i)=>`<i class="${i<r?"on":""}"></i>`).join("")}</span><span class="sous">${c.v||0} visite${(c.v||0)>1?"s":""}${r===conf.fid-1?" · <b style=\"color:var(--ok)\">prochaine offerte</b>":""}</span></span></button>`}).join(""):`<div class="vide">Aucun client trouvé.</div>`;
   h+=`</div><h2>Ajouter un client</h2><p class="note">Pour un client qui passe maintenant, utilisez plutôt la case Client de la <b>caisse</b> : la visite est comptée toute seule.</p><div class="form"><input id="ncT" inputmode="tel" placeholder="Téléphone (8 chiffres)"><input id="ncN" placeholder="Prénom"><input id="ncA" inputmode="numeric" placeholder="Anniversaire jj/mm (facultatif)"><input id="ncV" type="number" min="0" inputmode="numeric" placeholder="Visites déjà faites (facultatif)"><label class="consent"><input type="checkbox" id="ncO"> Accepte de recevoir les messages du salon sur WhatsApp</label><button class="btn full" data-addcli>Ajouter</button></div>`;
   return h;
 }
@@ -588,8 +604,11 @@ function vFiche(t){
   const ps=passagesSansNumero(c);
   if(ps.length&&ouvert)h+=`<div class="merci" style="display:block"><b>${ps.length} passage${ps.length>1?"s":""} encaissé${ps.length>1?"s":""} sans numéro au nom « ${esc(prenom(c)||c.nom)} »</b><div class="sous" style="margin:2px 0 8px">Si c'était bien ce client, touchez « C'est lui » : la visite est ajoutée à sa carte.</div><div class="liste">`+ps.slice(0,10).map(({k,v})=>`<div class="li"><span class="h num">${dateC(v.t)}</span><span class="d">${v.items.map(i=>esc(i.n)).join(", ")}<small>${esc(coifN(v.coif))} · ${F(v.total)}</small></span><button class="mini fort" data-cestlui="${k}|${v.t}">C'est lui</button></div>`).join("")+`</div></div>`;
   h+=`<h2>Visites</h2>`+(ouvert?`<div class="row"><button class="mini" data-vis="-1" aria-label="Retirer une visite">−1</button><b class="num" style="font-size:22px;min-width:40px;text-align:center">${c.v||0}</b><button class="mini" data-vis="1" aria-label="Ajouter une visite">+1</button><span class="sous">Correction par le gérant (ex. ancienne carte papier)</span></div>`:`<p class="note">Il manque des visites ? Le gérant peut les corriger ici après avoir ouvert l'espace Gérant avec son code.</p>`);
+  const ef=enfants(clients[t]);
+  h+=`<h2>Enfants <small>carte famille</small></h2>`+(ef.length?`<div class="liste">`+ef.map(e=>{const r=(e.v||0)%conf.fid;return`<div class="li"><span class="d">🧒 <b>${esc(e.nom)}</b><small>${e.der?"dernière visite "+dateC(e.der):"jamais venu"}${r===conf.fid-1?" · <b style=\"color:var(--ok)\">prochaine offerte</b>":""}</small></span><span class="acts" style="align-items:center"><span class="tampons">${Array.from({length:conf.fid},(_,i)=>`<i class="${i<r?"on":""}"></i>`).join("")}</span>${ouvert?`<button class="mini" data-visenf="${e.id}|-1" aria-label="Retirer une visite à ${esc(e.nom)}">−1</button><b class="num">${e.v||0}</b><button class="mini" data-visenf="${e.id}|1" aria-label="Ajouter une visite à ${esc(e.nom)}">+1</button><button class="mini danger" data-supenf="${e.id}">${confDel==="e:"+e.id?"Confirmer":"×"}</button>`:`<b class="num">${e.v||0}</b>`}</span></div>`}).join("")+`</div>`:`<p class="note">Aucun enfant rattaché. À la caisse : tapez ce numéro, puis « + Enfant ».</p>`);
+  if(ouvert)h+=`<div class="form" style="margin-top:8px"><input id="feN" placeholder="Prénom de l'enfant"><input id="feV" type="number" min="0" inputmode="numeric" placeholder="Visites déjà faites (facultatif)"><button class="btn full" data-addenf="${t}">Ajouter l'enfant</button></div>`;
   h+=`<h2>Photos des coupes</h2><label class="btn" for="phIn" style="display:block;text-align:center;cursor:pointer" data-phpour="${t}">📷 Prendre une photo</label><div id="photos" class="photos" data-tel="${t}"></div>`;
-  h+=`<h2>Dernières visites <small>${hist.length}</small></h2><div class="liste">`+(hist.length?hist.map(v=>`<div class="li"><span class="h num">${dateC(v.t)}</span><span class="d">${v.items.map(i=>(i.q>1?i.q+"× ":"")+esc(i.n)).join(", ")}<small>${esc(coifN(v.coif))} · ${esc(v.pay)}</small></span><span class="m num">${F(v.total)}</span></div>`).join(""):`<div class="vide">Aucune visite enregistrée sur cette tablette.</div>`)+`</div>`;
+  h+=`<h2>Dernières visites <small>${hist.length}</small></h2><div class="liste">`+(hist.length?hist.map(v=>`<div class="li"><span class="h num">${dateC(v.t)}</span><span class="d">${v.items.map(i=>(i.q>1?i.q+"× ":"")+esc(i.n)).join(", ")}<small>${v.enf?"🧒 "+esc(v.nom)+" · ":""}${esc(coifN(v.coif))} · ${esc(v.pay)}</small></span><span class="m num">${F(v.total)}</span></div>`).join(""):`<div class="vide">Aucune visite enregistrée sur cette tablette.</div>`)+`</div>`;
   if(ouvert)h+=`<p class="note" style="margin-top:22px">Le client demande à être effacé ? Supprimez sa fiche : son nom et son numéro disparaissent (les montants des ventes restent dans les bilans).</p><button class="mini danger" data-supcli="${t}">${confSup?"Confirmer la suppression":"Supprimer ce client"}</button>`;
   return h;
 }
@@ -763,9 +782,10 @@ function copier(txt,zoneId){const sel=()=>{const el=document.getElementById(zone
 
 // ———— Actions ————
 document.addEventListener("input",e=>{
-  if(e.target.id==="ctel"){ctel=e.target.value;const c=clients[telNet(ctel)];if(c&&!cnom){cnom=c.nom||"";const el=document.getElementById("cnom");if(el)el.value=cnom}offrir=false;cbon=false;majClient()}
+  if(e.target.id==="ctel"){if(telNet(e.target.value)!==telNet(ctel)){cqui="";cenfNom=""}ctel=e.target.value;const c=clients[telNet(ctel)];if(c&&!cnom){cnom=c.nom||"";const el=document.getElementById("cnom");if(el)el.value=cnom}offrir=false;cbon=false;majClient()}
   if(e.target.id==="cnom"){cnom=e.target.value;const z=document.getElementById("sugg");if(z)z.innerHTML=suggestions()}
   if(e.target.id==="cann")cann=e.target.value;
+  if(e.target.id==="cenf"){cenfNom=e.target.value;if(vue==="caisse")rPanier()}
   if(e.target.id==="cpar")cpar=e.target.value;
   if(e.target.dataset&&e.target.dataset.libre!==undefined){const i=panier[+e.target.dataset.libre];if(i)i.p=Math.max(0,+e.target.value||0);
     document.getElementById("totalP").textContent=F(totalPanier());const manque=panier.some(x=>x.libre&&!(x.p>0)),g=document.getElementById("goBtn");
@@ -801,12 +821,13 @@ document.addEventListener("click",e=>{
   if("addq" in a){const n=document.getElementById("qNom").value.trim(),t=telNet(document.getElementById("qTel").value);if(!n){toast("Écrivez le prénom");return}
     jour.att=jour.att||[];jour.att.push({id:uid(),nom:n,tel:t.length===8?t:"",coif:qCoif||null,t:Date.now(),st:"attend"});saveJ();qCoif="";toast(n+" ajouté à la file");return render()}
   if(a.qdel){const x=(jour.att||[]).find(y=>y.id===a.qdel);if(x){x.st="fini";saveJ()}return render()}
-  if(a.qgo){const x=(jour.att||[]).find(y=>y.id===a.qgo);if(x){x.st="fini";saveJ();cnom=x.nom;ctel=x.tel||"";coif=x.coif||coif;cok=false;cann="";cpar="";cbon=false;vue="caisse";scrollTo(0,0);toast("Choisissez la prestation de "+x.nom)}return render()}
+  if(a.qgo){const x=(jour.att||[]).find(y=>y.id===a.qgo);if(x){x.st="fini";saveJ();cnom=x.nom;ctel=x.tel||"";cqui="";cenfNom="";coif=x.coif||coif;cok=false;cann="";cpar="";cbon=false;vue="caisse";scrollTo(0,0);toast("Choisissez la prestation de "+x.nom)}return render()}
   if("addav" in a){const m=+document.getElementById("avM").value;if(!(m>0)){toast("Indiquez le montant");return}jour.av=jour.av||[];jour.av.push({t:Date.now(),coif:document.getElementById("avC").value,m,note:document.getElementById("avN").value.trim(),esp:document.getElementById("avE").checked});saveJ();toast("Avance notée · "+F(m));return render()}
   if(a.delav!==undefined){if(confDel!=="a:"+a.delav){confDel="a:"+a.delav;return render()}jour.av.splice(+a.delav,1);saveJ();confDel=null;toast("Avance supprimée");return render()}
   if("copresa" in a){const l=lienResa();try{navigator.clipboard.writeText(l).then(()=>toast("Lien copié"),()=>prompt("Copiez le lien :",l))}catch(x){prompt("Copiez le lien :",l)}return}
   if("nosans" in a){sansNum=null;return render()}
-  if(a.pick){const c=clients[a.pick];ctel=a.pick;cnom=(c&&c.nom)||"";cbon=false;offrir=false;return render()}
+  if(a.pick){const c=clients[a.pick];ctel=a.pick;cnom=(c&&c.nom)||"";cbon=false;offrir=false;cqui=a.pickenf||"";cenfNom="";return render()}
+  if("qui" in a){cqui=a.qui;offrir=false;cbon=false;if(cqui!=="new")cenfNom="";majClient();if(cqui==="new"){const el=document.getElementById("cenf");if(el)el.focus()}return}
   if("allerclient" in a){scrollTo({top:0,behavior:"smooth"});setTimeout(()=>{const el=document.getElementById("ctel");if(el)el.focus()},300);return}
   if(a.lier){lierT=lierT===+a.lier?null:+a.lier;return render()}
   if(a.lierok){const x=jour.ventes.find(v=>v.t===+a.lierok),tn=telNet(document.getElementById("lierTel").value),nm=document.getElementById("lierNom").value.trim();
@@ -814,8 +835,12 @@ document.addEventListener("click",e=>{
     clients=lire("cf1:cli",{});const c=clients[tn]||{nom:"",v:0,prem:x.t};c.v=(c.v||0)+1;c.der=Math.max(c.der||0,x.t);c.dep=(c.dep||0)+x.total;c.coif=x.coif;if(nm)c.nom=nm;clients[tn]=c;
     x.tel=tn;if(nm)x.nom=nm;saveC();saveJ();lierT=null;if(sansNum===x.t){sansNum=null;dernier=tn}toast("Visite comptée · "+(c.nom||tn)+" : "+c.v+" visite"+(c.v>1?"s":""));return render()}
   if(a.filtre){filtreC=a.filtre;return render()}
-  if("nomerci" in a){dernier=null;dernierPar=null;return render()}
-  if((a.savefiche||a.supcli||a.cestlui||a.vis)&&!ouvert){toast("Code gérant nécessaire");return}
+  if("nomerci" in a){dernier=null;dernierEnf=null;dernierPar=null;return render()}
+  if((a.savefiche||a.supcli||a.cestlui||a.vis||a.visenf||a.supenf||a.addenf)&&!ouvert){toast("Code gérant nécessaire");return}
+  if(a.visenf&&ficheTel){const[id,d]=a.visenf.split("|"),e=enfants(clients[ficheTel]).find(x=>x.id===id);if(e){e.v=Math.max(0,(e.v||0)+(+d));saveC();toast(e.nom+" : "+e.v+" visite"+(e.v>1?"s":""))}return render()}
+  if(a.supenf&&ficheTel){if(confDel!=="e:"+a.supenf){confDel="e:"+a.supenf;return render()}const c=clients[ficheTel];c.enf=enfants(c).filter(x=>x.id!==a.supenf);saveC();confDel=null;toast("Enfant retiré de la fiche");return render()}
+  if(a.addenf){const c=clients[a.addenf],n=document.getElementById("feN").value.trim();if(!n){toast("Écrivez le prénom de l'enfant");return}if(enfants(c).some(x=>x.nom.toLowerCase()===n.toLowerCase())){toast("Cet enfant est déjà sur la fiche");return}
+    c.enf=enfants(c).concat([{id:uid(),nom:n,v:Math.max(0,+document.getElementById("feV").value||0),der:null,prem:Date.now()}]);saveC();toast(n+" ajouté");return render()}
   if(a.savefiche){const c=clients[a.savefiche],an=lireAnniv(document.getElementById("fA").value);if(an===null){toast("Anniversaire : écrire jj/mm");return}
     c.nom=document.getElementById("fN").value.trim();c.anniv=an;c.ok=document.getElementById("fO").checked;c.note=document.getElementById("fNote").value.trim();saveC();toast("Fiche enregistrée");return render()}
   if(a.supcli){if(!confSup){confSup=true;return render()}delete clients[a.supcli];saveC();phSupprTel(a.supcli).catch(()=>{});ficheTel=null;confSup=false;toast("Client supprimé");return render()}
@@ -850,17 +875,21 @@ document.addEventListener("click",e=>{
     const tot=totalPanier(),remise=panier.reduce((x,i)=>x+i.p*i.q,0)-tot,tn=telNet(ctel);
     const pt=telNet(cpar),nouv=tn.length===8&&!clients[tn],parOk=nouv&&pt.length===8&&pt!==tn&&clients[pt];
     if(cpar.trim()&&nouv&&!parOk){toast("Numéro du parrain inconnu : vérifiez ou effacez-le");return}
-    jour.ventes.push({t:Date.now(),coif,items:panier.map(i=>({...i})),total:tot,remise,pay:paie,tel:tn,nom:cnom.trim(),parr:cbon||undefined});saveJ();
+    let eid=null,enom="";if(tn.length===8&&cqui){if(cqui==="new"){enom=cenfNom.trim();if(!enom){toast("Écrivez le prénom de l'enfant");return}eid=uid()}else{const e=enfants(clients[tn]).find(x=>x.id===cqui);if(e){eid=e.id;enom=e.nom}}}
+    jour.ventes.push({t:Date.now(),coif,items:panier.map(i=>({...i})),total:tot,remise,pay:paie,tel:tn,nom:eid?enom:cnom.trim(),enf:eid||undefined,parr:cbon||undefined});saveJ();
     if(parOk){const pa=clients[pt];pa.bonus=(pa.bonus||0)+1;pa.filleuls=(pa.filleuls||0)+1;dernierPar=pt}else dernierPar=null;
     panier.filter(i=>i.k==="p").forEach(i=>{const p=conf.produits.find(x=>x.id===i.id);if(p&&p.stock!=null)p.stock=Math.max(0,p.stock-i.q)});saveConf();
-    if(tn.length===8){const c=clients[tn]||{nom:"",v:0,prem:Date.now()};c.v++;c.der=Date.now();c.dep=(c.dep||0)+tot;c.coif=coif;if(cnom.trim())c.nom=cnom.trim();if(cok)c.ok=true;sansNum=null;if(parOk)c.par=pt;if(cbon&&c.bonus>0)c.bonus--;const an=lireAnniv(cann);if(an)c.anniv=an;clients[tn]=c;saveC();dernier=tn}else{dernier=null;sansNum=jour.ventes[jour.ventes.length-1].t}
+    if(tn.length===8){const c=clients[tn]||{nom:"",v:0,prem:Date.now()};
+      if(eid){c.enf=enfants(c).slice();let e=c.enf.find(x=>x.id===eid);if(!e){e={id:eid,nom:enom,v:0,prem:Date.now()};c.enf.push(e)}e.v=(e.v||0)+1;e.der=Date.now();if(!c.nom&&cnom.trim())c.nom=cnom.trim()}
+      else{c.v++;if(cnom.trim())c.nom=cnom.trim();if(cbon&&c.bonus>0)c.bonus--;const an=lireAnniv(cann);if(an)c.anniv=an}
+      c.der=Date.now();c.dep=(c.dep||0)+tot;c.coif=coif;if(cok)c.ok=true;sansNum=null;if(parOk)c.par=pt;clients[tn]=c;saveC();dernier=tn;dernierEnf=eid}else{dernier=null;dernierEnf=null;sansNum=jour.ventes[jour.ventes.length-1].t}
     if(rdvLie){const r=rdv.find(x=>x.id===rdvLie);if(r)r.st="venu";saveR()}
-    toast("Encaissé · "+F(tot)+(remise?" (fidélité)":""));panier=[];offrir=false;ctel="";cnom="";cok=false;cann="";cpar="";cbon=false;rdvLie=null;paie="Espèces";render();scrollTo({top:0,behavior:"smooth"});return}
+    toast("Encaissé · "+F(tot)+(remise?" (fidélité)":""));panier=[];offrir=false;ctel="";cnom="";cqui="";cenfNom="";cok=false;cann="";cpar="";cbon=false;rdvLie=null;paie="Espèces";render();scrollTo({top:0,behavior:"smooth"});return}
   if(a.annulok){const t=+a.annulok,el=document.getElementById("annCode");verifierCode(el?el.value:"").then(okc=>{if(!okc){essaiRate();toast("Code incorrect");return}annuler(t,"gérant");annulCode=null;render()});return}
   if(a.annul){const t=+a.annul;if(confAnnul===t){if(!ouvert&&Date.now()-t>2*60000){annulCode=t;confAnnul=null;return render()}annuler(t,ouvert?"gérant":"caisse");confAnnul=null;return render()}else confAnnul=t;return render()}
   if("addrdv" in a){const nom=document.getElementById("rNom").value.trim(),h=document.getElementById("rH").value,d=document.getElementById("rDate").value;if(!nom||!h||!d){toast("Prénom, date et heure obligatoires");return}
     rdv.push({id:uid(),date:d,h,nom,tel:document.getElementById("rTel").value.trim(),sid:document.getElementById("rS").value,coif:document.getElementById("rC").value,st:"prevu"});saveR();toast("Rendez-vous ajouté");return render()}
-  if(a.venu){const r=rdv.find(x=>x.id===a.venu),s=svc(r.sid);panier=s?[{k:"s",id:s.id,n:s.n,p:s.p,q:1}]:[];coif=r.coif;ctel=r.tel||"";cok=false;cann="";cpar="";cbon=false;cnom=r.nom.replace(" (exemple)","");rdvLie=r.id;offrir=false;vue="caisse";return render()}
+  if(a.venu){const r=rdv.find(x=>x.id===a.venu),s=svc(r.sid);panier=s?[{k:"s",id:s.id,n:s.n,p:s.p,q:1}]:[];coif=r.coif;ctel=r.tel||"";cqui="";cenfNom="";cok=false;cann="";cpar="";cbon=false;cnom=r.nom.replace(" (exemple)","");rdvLie=r.id;offrir=false;vue="caisse";return render()}
   if(a.absent){rdv.find(x=>x.id===a.absent).st="absent";saveR();return render()}
   if(a.delrdv){rdv=rdv.filter(x=>x.id!==a.delrdv);saveR();return render()}
   if(a.rappel){const r=rdv.find(x=>x.id===a.rappel),d=new Date(r.date+"T12:00:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
