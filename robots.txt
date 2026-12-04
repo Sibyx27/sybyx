@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://sibyx27.github.io/sybyx/sitemap.xml
+Sitemap: https://sibyxdigital.com/sitemap.xml
