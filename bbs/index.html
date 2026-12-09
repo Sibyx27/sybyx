@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nqNMLqGXMbk9+qCrXgAhPHAGkaEHoP6Cl2EF21FwtRs=' 'sha256-U8mO0g7SyaP846dCfkZs86/1xxCRVCsy/0r1uKfircc='; worker-src 'self'; manifest-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nqNMLqGXMbk9+qCrXgAhPHAGkaEHoP6Cl2EF21FwtRs=' 'sha256-rVs3zE4wkKXU8e+HmF5fw1jj3z4rUg9Jltp+M70lkSc='; worker-src 'self'; manifest-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
@@ -190,6 +190,14 @@ details.mod summary{cursor:pointer;font-weight:700;padding:10px 0}
 .note{font-size:12px;color:var(--encre-3);margin-top:8px}
 pre.wa{white-space:pre-wrap;background:var(--surface);border:1px solid var(--ligne);border-radius:8px;padding:12px;font-size:12px;font-family:var(--body);user-select:all}
 .toast{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--encre);color:var(--fond);font-weight:700;padding:10px 18px;border-radius:999px;z-index:9;font-size:14px;max-width:90vw;text-align:center}
+.pb{margin-top:12px;background:var(--rouge);color:#fff;border-radius:14px;padding:14px 16px;position:relative;overflow:hidden}
+.pb:before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:linear-gradient(90deg,var(--rouge) 0 33%,#fff 33% 66%,var(--bleu) 66%)}
+.pb .q1{font-size:12px;opacity:.9;margin-top:4px}.pb .gros{font-family:var(--display);font-weight:800;font-size:28px;line-height:1.1;margin:4px 0 2px}.pb .q2{font-size:14px;font-weight:600}
+.pc{border:1px solid var(--ligne);border-radius:12px;padding:12px 14px;margin-top:10px;background:var(--surface)}
+.pc.off{opacity:.6}.pc .t{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-weight:700;font-size:16px}
+.pc .t span:last-child{color:var(--rouge);white-space:nowrap}.pc p{margin:6px 0 0;font-size:13px;color:var(--encre-2)}.pc p b{color:var(--bleu)}
+.pc .barre{height:8px;border-radius:4px;background:var(--ligne);margin-top:8px;overflow:hidden}.pc .barre i{display:block;height:100%;background:var(--ok)}
+.pc .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .alerte{margin-top:12px;border-radius:10px;padding:10px 12px;background:rgba(180,83,9,.12);color:var(--alerte);font-size:13px;display:flex;flex-direction:column;gap:2px}
 .alerte span{color:var(--encre-2)}
 .credit{margin-top:36px;padding-top:16px;border-top:1px solid var(--ligne);text-align:center;font-size:12px;color:var(--encre-3);display:flex;flex-direction:column;gap:4px;align-items:center}
@@ -274,6 +282,11 @@ const CONF_DEFAUT={code:"1234",fid:10,par:500,demo:true,salon:"Balila Barber Str
     {id:"gel",n:"Gel",p:1000,achat:750,stock:2,seuil:1},
     {id:"crayon",n:"Crayon",p:250,achat:16,stock:8,seuil:2}]};
 
+const PROMOS_DEFAUT=[
+  {id:"fresh",titre:"Mardi-Jeudi Fresh",gros:"Dégradé 1 500 F",sous:"Mardi, mercredi, jeudi",remise:500,jours:[2,3,4],debut:"2026-12-09",fin:"2026-12-20",pourquoi:"Le salon est vide en semaine. Un fauteuil vide ne rapporte rien.",objectif:"Faire venir en semaine les clients du week-end",objN:20,actif:true},
+  {id:"gars",titre:"Viens avec ton gars",gros:"−500 F pour vous deux",sous:"Ramène un ami qui n'est jamais venu",remise:500,jours:[],debut:"2026-12-09",fin:"2026-12-20",pourquoi:"Le bouche-à-oreille amène les meilleurs nouveaux clients.",objectif:"De nouveaux numéros dans l'appli",objN:15,actif:true},
+  {id:"pack",titre:"Pack Fêtes",gros:"3 dégradés = 5 000 F",sous:"Payé aujourd'hui, 2 coupes à utiliser jusqu'au 15 janvier",remise:0,pack:{prix:5000,credits:2},jours:[],debut:"2026-12-15",fin:"2026-12-31",pourquoi:"Encaisser de l'argent tout de suite, pendant la période creuse.",objectif:"Des clients qui reviennent pour les fêtes",objN:10,actif:true},
+  {id:"famille",titre:"Papa + fiston",gros:"Adulte + enfant = 2 000 F",sous:"Le samedi",remise:500,jours:[6],debut:"2026-12-09",fin:"2026-12-20",pourquoi:"Faire venir les familles ensemble.",objectif:"Des coupes en famille le samedi",objN:10,actif:false}];
 let conf=lire("bbs3:conf",null);
 if(!conf){conf=JSON.parse(JSON.stringify(CONF_DEFAUT));ecrire("bbs3:conf",conf);semerDemo();}
 function saveConf(){ecrire("bbs3:conf",conf)}
@@ -292,7 +305,9 @@ const MAJ=[
   // 23/10/2026 : nom du salon et numéro WhatsApp modifiables
   c=>{if(!c.salon)c.salon="Balila Barber Street";if(c.tel==null)c.tel=""},
   // 23/10/2026 : parrainage (réduction pour le client qui en amène un autre)
-  c=>{if(c.par==null)c.par=500}
+  c=>{if(c.par==null)c.par=500},
+  // 09/12/2026 : écran Promos (offres de la période creuse)
+  c=>{if(!Array.isArray(c.promos))c.promos=JSON.parse(JSON.stringify(PROMOS_DEFAUT))}
 ];
 (function(){const v=conf.v||0;if(v<MAJ.length){MAJ.slice(v).forEach(f=>{try{f(conf)}catch(e){}});conf.v=MAJ.length;saveConf()}})();
 
@@ -334,6 +349,7 @@ function semerDemo(){
 
 // ———— État écran ————
 let vue="caisse", ouvert=false, onglet="bilan";
+let cpromo="", cpack=false, editPromo=null, confPDel=null;
 let panier=[], coif=null, paie="Espèces", ctel="", cnom="", offrir=false, rdvLie=null;
 let confAnnul=null, confReset=false, recherche="";
 let annulCode=null, sansNum=null, lierT=null, cpar="", cbon=false, dernierPar=null, qCoif="", confDel=null, editProd=null, etapeA=1, cok=false, cann="", dernier=null, ficheTel=null, filtreC="tous", confSup=false, impData=null, voirMdp=false, colle=false;
@@ -451,7 +467,43 @@ function bandeauSauv(){
   if(!conf.sauvMdp)return `<div class="alerte-code">⚠️ Les données ne sont pas sauvegardées. Le gérant doit activer la <b>sauvegarde du jour</b> dans Gérant → Réglages.</div>`;
   return `<div class="alerte-code sauv"><span>Sauvegarde du jour pas encore faite</span><button class="go" data-sauvj>${sauvPrete?"📤 Envoyer sur WhatsApp":"💾 Sauvegarder"}</button></div>`}
 
-function totalPanier(){let t=panier.reduce((a,i)=>a+i.p*i.q,0);if(offrir){const s=panier.filter(i=>i.k==="s");if(s.length)t-=Math.min(...s.map(i=>i.p))}if(cbon&&conf.par)t-=Math.min(t,conf.par);return t}
+const JRS=["Dim","Lun","Mar","Mer","Jeu","Ven","Sam"];
+const lesPromos=()=>Array.isArray(conf.promos)?conf.promos:[];
+const promoActive=x=>{const k=cleJ();return x.actif&&(!x.debut||k>=x.debut)&&(!x.fin||k<=x.fin)};
+const promosDuJour=()=>lesPromos().filter(x=>promoActive(x)&&(!(x.jours||[]).length||x.jours.includes(new Date().getDay())));
+const promoSel=()=>promosDuJour().find(x=>x.id===cpromo)||null;
+const dateFr=d=>d?new Date(d+"T12:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long"}):"";
+function totalPanier(){let t=panier.reduce((a,i)=>a+i.p*i.q,0);const s=panier.filter(i=>i.k==="s");
+  if(offrir&&s.length)t-=Math.min(...s.map(i=>i.p));
+  if(cpack&&s.length)t-=Math.max(...s.map(i=>i.p));
+  if(cbon&&conf.par)t-=Math.min(t,conf.par);
+  const pr=promoSel();if(pr){if(pr.pack){if(s.length)t+=pr.pack.prix-Math.max(...s.map(i=>i.p))}else t-=Math.min(t,Number(pr.remise)||0)}
+  return Math.max(0,t)}
+function banniere(x){return`<div class="pb" role="note"><div class="q1">${esc(x.titre)}${x.fin?" · jusqu'au "+esc(dateFr(x.fin)):""}</div><div class="gros">${esc(x.gros)}</div><div class="q2">${esc(x.sous)}</div></div>`}
+function texteStatut(x){return`💈 ${x.gros} chez ${conf.salon||"le salon"} !\n${x.sous}${x.fin?"\nJusqu'au "+dateFr(x.fin):""}${conf.tel?"\n📞 "+conf.tel:""}`}
+function vPromos(){
+  let h=`<p class="note" style="margin-top:14px">Les promos actives s'affichent en bannière sur la Caisse. À l'encaissement, le coiffeur touche la promo : le prix baisse tout seul et l'utilisation est comptée ici.</p><button class="btn" data-pnew style="width:100%;margin-top:6px">+ Nouvelle promo</button>`;
+  lesPromos().forEach(x=>{
+    if(editPromo===x.id){const pk=!!x.pack;
+      h+=`<div class="pc"><div class="form">
+        <label class="full">Nom de la promo<input id="pf_titre" value="${esc(x.titre)}"></label>
+        <label class="full">Gros texte de la bannière<input id="pf_gros" value="${esc(x.gros)}"></label>
+        <label class="full">Petite phrase<input id="pf_sous" value="${esc(x.sous)}"></label>
+        ${pk?`<label>Prix du pack (F)<input id="pf_prix" type="number" inputmode="numeric" value="${x.pack.prix}"></label><label>Coupes à venir<input id="pf_cred" type="number" inputmode="numeric" value="${x.pack.credits}"></label>`:`<label class="full">Réduction (F)<input id="pf_rem" type="number" inputmode="numeric" value="${Number(x.remise)||0}"></label>`}
+        <label>Début<input id="pf_deb" type="date" value="${esc(x.debut||"")}"></label><label>Fin<input id="pf_fin" type="date" value="${esc(x.fin||"")}"></label>
+        <div class="full"><div class="sous">Jours (aucun coché = tous les jours)</div><div class="chips">${JRS.map((j,i)=>`<label class="chip"><input type="checkbox" class="pf_j" value="${i}" ${(x.jours||[]).includes(i)?"checked":""} style="width:auto"> ${j}</label>`).join("")}</div></div>
+        <label class="full">Pourquoi cette promo ?<input id="pf_pq" value="${esc(x.pourquoi)}"></label>
+        <label class="full">Objectif<input id="pf_obj" value="${esc(x.objectif)}"></label>
+        <label class="full">Objectif chiffré (nombre d'utilisations)<input id="pf_objn" type="number" inputmode="numeric" value="${Number(x.objN)||0}"></label>
+        <button class="go" data-psave="${x.id}">Enregistrer</button><button class="sec" data-pann>Annuler</button></div></div>`;return}
+    const n=x.n||0,obj=Number(x.objN)||0,act=promoActive(x),k=cleJ(),etat=!x.actif?"En pause":x.debut&&k<x.debut?"Commence le "+dateFr(x.debut):x.fin&&k>x.fin?"Terminée":"En cours";
+    h+=`<div class="pc${act?"":" off"}"><div class="t"><span>${esc(x.titre)}</span><span>${x.pack?F(x.pack.prix):"−"+F(x.remise)}</span></div>
+      <p>${esc(etat)} · ${(x.jours||[]).length?x.jours.map(i=>JRS[i]).join(", "):"tous les jours"}${x.debut||x.fin?" · du "+esc(dateFr(x.debut))+" au "+esc(dateFr(x.fin)):""}</p>
+      <p><b>Pourquoi</b> ${esc(x.pourquoi)}</p><p><b>Objectif</b> ${esc(x.objectif)}${obj?" ("+obj+")":""}</p>
+      <p style="margin-top:8px;color:var(--encre)"><b style="color:var(--encre)">Utilisée ${n} fois</b>${obj?" sur "+obj:""} · ${F(x.ca||0)} encaissés</p>${obj?`<div class="barre"><i style="width:${Math.min(100,n/obj*100)}%"></i></div>`:""}
+      <div class="acts"><button class="mini fort" data-ptog="${x.id}">${x.actif?"Mettre en pause":"Activer"}</button><button class="mini" data-pedit="${x.id}">Modifier</button><a class="wa" href="https://wa.me/?text=${encodeURIComponent(texteStatut(x))}" target="_blank" rel="noopener">Partager</a><button class="mini${confPDel===x.id?" danger":""}" data-pdel="${x.id}">${confPDel===x.id?"Confirmer":"Supprimer"}</button></div></div>`});
+  if(!lesPromos().length)h+=`<div class="vide">Aucune promo. Créez-en une pour attirer des clients.</div>`;
+  return h}
 function fidelite(tel){const c=clients[telNet(tel)];const v=c?c.v:0;return{v,c,pret:v>0&&(v%conf.fid===conf.fid-1)}}
 
 // ———— Avances aux coiffeurs (sur le mois en cours) ————
@@ -460,6 +512,9 @@ function moisCoif(){const r={};actifs(conf.coiffeurs).forEach(c=>r[c.id]={ca:0,a
   joursDuMois().forEach(j=>{const st=stats(j);Object.entries(st.parC).forEach(([id,v])=>{if(r[id])r[id].ca+=v.ca});(j.av||[]).forEach(a=>{if(r[a.coif]){r[a.coif].av+=a.m;r[a.coif].liste.push(a)}})});
   return r}
 function annuler(t,par){const v=jour.ventes.find(x=>x.t===t);if(!v||v.annule)return;v.annule=true;v.annuleA=Date.now();v.annulePar=par;
+  if(v.promo){const pr=lesPromos().find(x=>x.id===v.promo);if(pr){pr.n=Math.max(0,(pr.n||0)-1);pr.ca=Math.max(0,(pr.ca||0)-v.total);
+    if(pr.pack&&v.tel&&clients[v.tel])clients[v.tel].pack=Math.max(0,(clients[v.tel].pack||0)-(Number(pr.pack.credits)||0))}}
+  if(v.paquet&&v.tel&&clients[v.tel])clients[v.tel].pack=(clients[v.tel].pack||0)+1;
   v.items.filter(i=>i.k==="p").forEach(i=>{const p=conf.produits.find(x=>x.id===i.id);if(p&&p.stock!=null)p.stock+=i.q});saveConf();
   if(v.tel&&clients[v.tel]){clients[v.tel].v=Math.max(0,(clients[v.tel].v||0)-1);saveC()}saveJ();toast("Passage annulé")}
 function stats(j){
@@ -509,6 +564,7 @@ function blocClient(){let h="";
   if(n){h+=`<div class="fid"><span class="tampons">${Array.from({length:conf.fid},(_,i)=>`<i class="${i<f.v%conf.fid?"on":""}"></i>`).join("")}</span><span>${f.c?f.v+" visite"+(f.v>1?"s":""):"Nouveau client"}</span></div>`;
     if(f.pret)h+=`<label class="offert full" style="grid-column:1/-1"><input type="checkbox" id="offrir" ${offrir?"checked":""} style="width:auto"> ${conf.fid}e visite : prestation offerte</label>`;
     if(!f.c||!f.c.anniv)h+=`<input id="cann" inputmode="numeric" placeholder="Anniversaire jj/mm (facultatif)" value="${esc(cann)}" style="grid-column:1/-1">`;
+    if(f.c&&f.c.pack>0)h+=`<label class="offert full" style="grid-column:1/-1"><input type="checkbox" id="cpack" ${cpack?"checked":""} style="width:auto"> Pack Fêtes : coupe déjà payée (${f.c.pack} restante${f.c.pack>1?"s":""})</label>`;
     if(f.c&&f.c.bonus>0&&conf.par)h+=`<label class="offert full" style="grid-column:1/-1"><input type="checkbox" id="cbon" ${cbon?"checked":""} style="width:auto"> Parrainage : −${F(conf.par)} (${f.c.bonus} réduction${f.c.bonus>1?"s":""} à utiliser)</label>`;
     if(!f.c&&conf.par)h+=`<input id="cpar" inputmode="tel" placeholder="Envoyé par un client ? Son numéro (facultatif)" value="${esc(cpar)}" style="grid-column:1/-1">`;
     if(!f.c||!f.c.ok)h+=`<label class="consent"><input type="checkbox" id="cok" ${cok?"checked":""}> Le client accepte de recevoir les messages du salon sur WhatsApp (promos, rappels)</label>`;}
@@ -520,13 +576,14 @@ function suggestions(){const d=String(ctel||"").replace(/\D/g,""),q=(cnom||"").t
   l=l.sort((a,b)=>(b.der||0)-(a.der||0)).slice(0,4);
   return l.length?`<span class="sous">Déjà client ?</span>`+l.map(c=>`<button class="chip" data-pick="${c.t}">${esc(c.nom||"Sans nom")} · ${esc(masque(c.t))}</button>`).join(""):""}
 function vCaisse(){
-  let h=((jour.ventes.length||Object.keys(clients).length)?bandeauSauv():"")+alerteStock();
+  let h=((jour.ventes.length||Object.keys(clients).length)?bandeauSauv():"")+promosDuJour().map(banniere).join("")+alerteStock();
   const f=fidelite(ctel);
   if(dernier&&clients[dernier]){const c={t:dernier,...clients[dernier]};h+=`<div class="merci"><span>Encaissé pour <b>${esc(c.nom||c.t)}</b>. Lui envoyer un merci sur WhatsApp ?</span><a class="wa" href="${waLien(c.t,texteMsg("merci",c))}" target="_blank" rel="noopener" data-env="merci|${c.t}">Envoyer</a><label class="mini" for="phIn" data-phpour="${c.t}" style="cursor:pointer">📷 Photo</label><button class="mini" data-nomerci>Non</button></div>`;
     if(dernierPar&&clients[dernierPar]){const pa={t:dernierPar,...clients[dernierPar]};h+=`<div class="merci"><span><b>${esc(pa.nom||pa.t)}</b> a envoyé ce client : il gagne −${F(conf.par)} sur sa prochaine visite. Le lui dire ?</span><a class="wa" href="${waLien(pa.t,remplir("Merci {prenom} de nous avoir envoyé "+(prenom(c)||"un ami")+" ! 🙏 Ta prochaine visite chez {salon} : "+F(conf.par)+" de réduction.",pa))}" target="_blank" rel="noopener" data-env="par|${pa.t}">Envoyer</a></div>`}}
   if(sansNum!=null){const x=jour.ventes.find(v=>v.t===sansNum&&!v.tel&&!v.annule);if(x)h+=`<div class="merci"><span>Encaissé <b>sans client</b>. L'enregistrer maintenant ?</span><div class="form full" style="width:100%"><input id="lierTel" inputmode="tel" placeholder="Téléphone"><input id="lierNom" placeholder="Prénom" value="${esc(x.nom||"")}"><button class="btn" data-lierok="${x.t}">Enregistrer</button><button class="mini" data-nosans>Non merci</button></div></div>`}
   h+=`<div class="lbl">Coiffeur</div><div class="chips">${actifs(conf.coiffeurs).map(c=>`<button class="chip" data-coif="${c.id}" aria-pressed="${c.id===coif}">${esc(c.n)}</button>`).join("")}</div>`;
   h+=blocClient();
+  {const pj=promosDuJour();if(pj.length)h+=`<div class="lbl">Promo du jour</div><div class="chips"><button class="chip" data-pjour="" aria-pressed="${!promoSel()}">Sans promo</button>${pj.map(x=>`<button class="chip" data-pjour="${x.id}" aria-pressed="${cpromo===x.id}">${esc(x.titre)} · ${x.pack?F(x.pack.prix):"−"+F(x.remise)}</button>`).join("")}</div>`}
   const cats=[...new Set(conf.services.map(s=>s.cat||"Autres"))];
   cats.forEach(c=>{h+=`<div class="lbl">${esc(c)}</div><div class="grille">${conf.services.filter(s=>(s.cat||"Autres")===c).map(s=>{const q=panier.filter(i=>i.k==="s"&&i.id===s.id).reduce((a,i)=>a+i.q,0);
     return`<button class="tuile" data-add="s:${s.id}"><span class="n">${esc(s.n)}</span><span class="p num">${s.p?s.p.toLocaleString("fr-FR"):`<span class="s">Prix à confirmer</span>`}</span>${q?`<span class="q">${q}</span>`:""}</button>`}).join("")}</div>`});
@@ -534,7 +591,7 @@ function vCaisse(){
     return`<button class="tuile" data-add="p:${p.id}" ${rest<=0?"disabled":""}><span class="n">${esc(p.n)}</span><span class="p num">${p.p.toLocaleString("fr-FR")}</span><span class="s${b?" bas":""}">${inconnu?"Stock à compter":p.stock<=0?"Rupture":b?"Plus que "+p.stock:"Stock : "+p.stock}</span>${q?`<span class="q">${q}</span>`:""}</button>`}).join("")}</div>`;
   const v=[...jour.ventes].reverse();
   h+=`<h2>Passages du jour <small>${(n=>n+" client"+(n>1?"s":""))(stats(jour).n)}</small></h2><div class="liste">`;
-  h+=v.length?v.map(x=>`<div class="li${x.annule?" barre":""}"><span class="h num">${H(x.t)}</span><span class="d">${x.items.map(i=>(i.q>1?i.q+"× ":"")+esc(i.n)).join(", ")}<small>${esc(coifN(x.coif))} · ${esc(x.pay)}${x.nom?" · "+esc(x.nom):""}${x.remise?(x.parr?" · parrainage":" · fidélité"):""}</small></span><span class="m num">${F(x.total)}</span>${x.annule?"":`${x.tel?"":`<button class="mini fort" data-lier="${x.t}">+ N°</button>`}<button class="mini${confAnnul===x.t?" danger":""}" data-annul="${x.t}">${confAnnul===x.t?"Confirmer":"Annuler"}</button>`}</div>${annulCode===x.t?`<div class="form" style="padding:8px 0 12px;border-bottom:1px solid var(--ligne)"><input id="annCode" type="password" inputmode="numeric" autocomplete="off" placeholder="Code gérant pour annuler"><button class="btn" data-annulok="${x.t}">Annuler le passage</button><p class="note full" style="margin:0">Après 2 minutes, seule la personne qui a le code gérant peut annuler.</p></div>`:""}${lierT===x.t?`<div class="form" style="padding:8px 0 12px;border-bottom:1px solid var(--ligne)"><input id="lierTel" inputmode="tel" placeholder="Téléphone du client"><input id="lierNom" placeholder="Prénom" value="${esc(x.nom||"")}"><button class="btn full" data-lierok="${x.t}">Compter cette visite pour ce client</button></div>`:""}`).join(""):`<div class="vide">Aucun passage encore. Choisissez le coiffeur puis la prestation.</div>`;
+  h+=v.length?v.map(x=>`<div class="li${x.annule?" barre":""}"><span class="h num">${H(x.t)}</span><span class="d">${x.items.map(i=>(i.q>1?i.q+"× ":"")+esc(i.n)).join(", ")}<small>${esc(coifN(x.coif))} · ${esc(x.pay)}${x.nom?" · "+esc(x.nom):""}${x.promo?" · promo "+esc((lesPromos().find(p=>p.id===x.promo)||{titre:""}).titre):x.paquet?" · Pack Fêtes":x.remise?(x.parr?" · parrainage":" · fidélité"):""}</small></span><span class="m num">${F(x.total)}</span>${x.annule?"":`${x.tel?"":`<button class="mini fort" data-lier="${x.t}">+ N°</button>`}<button class="mini${confAnnul===x.t?" danger":""}" data-annul="${x.t}">${confAnnul===x.t?"Confirmer":"Annuler"}</button>`}</div>${annulCode===x.t?`<div class="form" style="padding:8px 0 12px;border-bottom:1px solid var(--ligne)"><input id="annCode" type="password" inputmode="numeric" autocomplete="off" placeholder="Code gérant pour annuler"><button class="btn" data-annulok="${x.t}">Annuler le passage</button><p class="note full" style="margin:0">Après 2 minutes, seule la personne qui a le code gérant peut annuler.</p></div>`:""}${lierT===x.t?`<div class="form" style="padding:8px 0 12px;border-bottom:1px solid var(--ligne)"><input id="lierTel" inputmode="tel" placeholder="Téléphone du client"><input id="lierNom" placeholder="Prénom" value="${esc(x.nom||"")}"><button class="btn full" data-lierok="${x.t}">Compter cette visite pour ce client</button></div>`:""}`).join(""):`<div class="vide">Aucun passage encore. Choisissez le coiffeur puis la prestation.</div>`;
   return h+"</div>";
 }
 
@@ -622,7 +679,7 @@ function vAssistant(){
 function vVerrou(){return`<div class="verrou"><h2>Espace gérant</h2><label for="code" class="sous">Entrez le code</label><input id="code" type="password" inputmode="numeric" maxlength="8" autocomplete="off"><div class="err" id="err">${blocageRestant()?"Trop d'essais. Réessayez dans "+Math.ceil(blocageRestant()/60000)+" min.":""}</div><button class="go" data-ouvrir style="max-width:200px">Ouvrir</button>${conf.demo?`<p class="note">Code de la démo : 1234</p>`:""}</div>`}
 
 function vGerant(){
-  const T={bilan:"Bilan",msg:"Messages",coif:"Coiffeurs",dep:"Dépenses",caisse:"Caisse",stock:"Stock",histo:"7 jours",reglages:"Réglages"};
+  const T={bilan:"Bilan",promos:"Promos",msg:"Messages",coif:"Coiffeurs",dep:"Dépenses",caisse:"Caisse",stock:"Stock",histo:"7 jours",reglages:"Réglages"};
   let h=(!conf.demo&&conf.codeDefaut)?`<div class="alerte-code">Le code est encore 1234, connu de tous. Changez-le dans <b>Réglages</b>.</div>`:(!conf.demo&&conf.codeCourt)?`<div class="alerte-code">Votre code est trop court. Passez à un code de <b>6 chiffres</b> dans Réglages.</div>`:"";
   h+=bandeauSauv();
   h+=`<div class="tabs">${Object.entries(T).map(([k,l])=>`<button data-tab="${k}" aria-pressed="${k===onglet}">${l}</button>`).join("")}<button data-fermer>Verrouiller</button></div>`;
@@ -684,6 +741,7 @@ function vGerant(){
     h+=`<div class="kpis"><div class="kpi"><div class="l">Recette 7 jours</div><div class="v num">${F(tot)}</div></div><div class="kpi"><div class="l">Clients 7 jours</div><div class="v num">${cl}</div></div></div>`;
     h+=`<div class="histo">${js.map(j=>`<div><em class="num">${j.s.ca?Math.round(j.s.ca/1000)+"k":""}</em><i class="${j.auj?"auj":""}" style="height:${j.s.ca/mx*100}%"></i><span>${j.d.toLocaleDateString("fr-FR",{weekday:"short"}).replace(".","")}</span></div>`).join("")}</div>`;
   }
+  if(onglet==="promos")h+=vPromos();
   if(onglet==="msg"){
     const tous=listeCli(),avec=tous.filter(c=>c.ok),sans=tous.length-avec.length;
     h+=`<p class="note" style="margin-top:14px">Touchez « Envoyer » : WhatsApp s'ouvre avec le message déjà écrit, il reste à appuyer sur la flèche d'envoi. Seuls les <b>${avec.length}</b> clients qui ont donné leur accord apparaissent.${sans?` ${sans} client${sans>1?"s n'ont":" n'a"} pas encore donné son accord : demandez-le à la caisse.`:""}</p>`;
@@ -746,7 +804,7 @@ function copier(txt,zoneId){const sel=()=>{const el=document.getElementById(zone
 
 // ———— Actions ————
 document.addEventListener("input",e=>{
-  if(e.target.id==="ctel"){ctel=e.target.value;const c=clients[telNet(ctel)];if(c&&!cnom){cnom=c.nom||"";}offrir=false;cbon=false;const pos=e.target.selectionStart;render();const el=document.getElementById("ctel");el.focus();el.setSelectionRange(pos,pos)}
+  if(e.target.id==="ctel"){ctel=e.target.value;const c=clients[telNet(ctel)];if(c&&!cnom){cnom=c.nom||"";}offrir=false;cbon=false;cpack=false;const pos=e.target.selectionStart;render();const el=document.getElementById("ctel");el.focus();el.setSelectionRange(pos,pos)}
   if(e.target.id==="cnom"){cnom=e.target.value;const z=document.getElementById("sugg");if(z)z.innerHTML=suggestions()}
   if(e.target.id==="cann")cann=e.target.value;
   if(e.target.id==="cpar")cpar=e.target.value;
@@ -765,6 +823,7 @@ document.addEventListener("change",e=>{
     compresser(f).then(d=>phAjout(t,d)).then(()=>{toast("Photo enregistrée");if(dernier===t&&vue==="caisse"){}chargerPhotos()}).catch(()=>toast("Photo impossible"));return}if(e.target.id==="offrir"){offrir=e.target.checked;rPanier()}
   if(e.target.id==="cok")cok=e.target.checked;
   if(e.target.id==="cbon"){cbon=e.target.checked;rPanier()}
+  if(e.target.id==="cpack"){cpack=e.target.checked;rPanier()}
   if(e.target.id==="imp"&&e.target.files[0]){const f=e.target.files[0];e.target.value="";toast("Fichier reçu, lecture…");if(f.size>60e6){toast("Fichier trop gros");return}const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o||o.app!=="bbs")throw 0;impData=o.chiffre?{verrou:o}:controlerSauvegarde(o)}catch(x){impData=null;toast("Ce fichier n'est pas une sauvegarde valide de l'appli")}render()};r.readAsText(f)}});
 // Lien WhatsApp ouvert : on note l'envoi pour ne pas l'envoyer deux fois
 document.addEventListener("click",e=>{const l=e.target.closest("a[data-env]");if(!l)return;const[k,t]=l.dataset.env.split("|"),c=clients[t];if(!c)return;c.msg=c.msg||{};
@@ -788,7 +847,7 @@ document.addEventListener("click",e=>{
   if(a.delav!==undefined){if(confDel!=="a:"+a.delav){confDel="a:"+a.delav;return render()}jour.av.splice(+a.delav,1);saveJ();confDel=null;toast("Avance supprimée");return render()}
   if("copresa" in a){const l=lienResa();try{navigator.clipboard.writeText(l).then(()=>toast("Lien copié"),()=>prompt("Copiez le lien :",l))}catch(x){prompt("Copiez le lien :",l)}return}
   if("nosans" in a){sansNum=null;return render()}
-  if(a.pick){const c=clients[a.pick];ctel=a.pick;cnom=(c&&c.nom)||"";cbon=false;offrir=false;return render()}
+  if(a.pick){const c=clients[a.pick];ctel=a.pick;cnom=(c&&c.nom)||"";cbon=false;offrir=false;cpack=false;return render()}
   if("allerclient" in a){scrollTo({top:0,behavior:"smooth"});setTimeout(()=>{const el=document.getElementById("ctel");if(el)el.focus()},300);return}
   if(a.lier){lierT=lierT===+a.lier?null:+a.lier;return render()}
   if(a.lierok){const x=jour.ventes.find(v=>v.t===+a.lierok),tn=telNet(document.getElementById("lierTel").value),nm=document.getElementById("lierNom").value.trim();
@@ -803,6 +862,7 @@ document.addEventListener("click",e=>{
   if(a.supcli){if(!confSup){confSup=true;return render()}delete clients[a.supcli];saveC();phSupprTel(a.supcli).catch(()=>{});ficheTel=null;confSup=false;toast("Client supprimé");return render()}
   if("addcli" in a){const t=telNet(document.getElementById("ncT").value),an=lireAnniv(document.getElementById("ncA").value);if(t.length!==8){toast("Numéro à 8 chiffres");return}if(an===null){toast("Anniversaire : écrire jj/mm");return}
     if(clients[t]){toast("Ce client existe déjà");ficheTel=t;return render()}clients[t]={nom:document.getElementById("ncN").value.trim(),v:Math.max(0,+document.getElementById("ncV").value||0),der:null,prem:Date.now(),ok:document.getElementById("ncO").checked,anniv:an};saveC();toast("Client ajouté");return render()}
+  if(a.pjour!==undefined){cpromo=cpromo===a.pjour?"":a.pjour;return render()}
   if("promo" in a){const t=document.getElementById("promoTxt").value.trim();if(t.length<5){toast("Écrivez l'offre");return}conf.promo={id:uid(),txt:t,t:Date.now()};saveConf();return render()}
   if("finpromo" in a){conf.promo=null;saveConf();toast("Offre terminée");return render()}
   if("savemod" in a){conf.modeles={merci:document.getElementById("mMerci").value.trim(),absent:document.getElementById("mAbsent").value.trim(),anniv:document.getElementById("mAnniv").value.trim()};conf.absJ=+document.getElementById("mAbsJ").value;saveConf();toast("Messages enregistrés");return render()}
@@ -829,17 +889,33 @@ document.addEventListener("click",e=>{
   if(a.add){const[k,id]=a.add.split(":");const o=k==="s"?svc(id):conf.produits.find(p=>p.id===id);const libre=k==="s"&&!(o.p>0);const ex=panier.find(i=>i.k===k&&i.id===id);if(ex)ex.q++;else panier.push(k==="p"?{k,id,n:o.n,p:o.p,c:o.achat||0,q:1}:{k,id,n:o.n,p:o.p,q:1,libre});confAnnul=null;return render()}
   if(a.moins!==undefined){const i=panier[+a.moins];i.q--;if(!i.q)panier.splice(+a.moins,1);if(!panier.some(x=>x.k==="s"))offrir=false;return render()}
   if(a.paie){paie=a.paie;return rPanier()}
-  if("vider" in a){panier=[];offrir=false;rdvLie=null;return render()}
+  if("vider" in a){panier=[];offrir=false;cpromo="";cpack=false;rdvLie=null;return render()}
+  
+  if(a.ptog){const x=lesPromos().find(p=>p.id===a.ptog);if(x){x.actif=!x.actif;saveConf();toast(x.actif?"Promo activée":"Promo en pause")}return render()}
+  if(a.pedit){editPromo=a.pedit;confPDel=null;return render()}
+  if("pann" in a){editPromo=null;return render()}
+  if("pnew" in a){if(!Array.isArray(conf.promos))conf.promos=[];const id="p"+uid();conf.promos.unshift({id,titre:"Nouvelle promo",gros:"−500 F",sous:"",remise:500,jours:[],debut:cleJ(),fin:"",pourquoi:"",objectif:"",objN:10,actif:false});saveConf();editPromo=id;return render()}
+  if(a.psave){const x=lesPromos().find(p=>p.id===a.psave);if(x){const v=id=>{const el=document.getElementById(id);return el?el.value.trim():""};
+    x.titre=v("pf_titre")||"Promo";x.gros=v("pf_gros");x.sous=v("pf_sous");x.pourquoi=v("pf_pq");x.objectif=v("pf_obj");x.objN=Math.max(0,parseInt(v("pf_objn"))||0);
+    x.debut=v("pf_deb");x.fin=v("pf_fin");x.jours=[...document.querySelectorAll(".pf_j:checked")].map(i=>+i.value);
+    if(x.pack){x.pack.prix=Math.max(0,parseInt(v("pf_prix"))||0);x.pack.credits=Math.max(0,parseInt(v("pf_cred"))||0)}else x.remise=Math.max(0,parseInt(v("pf_rem"))||0);
+    if(x.debut&&x.fin&&x.fin<x.debut){toast("La date de fin est avant le début");return}
+    saveConf();toast("Promo enregistrée")}editPromo=null;return render()}
+  if(a.pdel){if(confPDel===a.pdel){conf.promos=lesPromos().filter(p=>p.id!==a.pdel);saveConf();confPDel=null;toast("Promo supprimée")}else confPDel=a.pdel;return render()}
   if("encaisser" in a){clients=lire("bbs3:cli",clients);
     const tot=totalPanier(),remise=panier.reduce((x,i)=>x+i.p*i.q,0)-tot,tn=telNet(ctel);
     const pt=telNet(cpar),nouv=tn.length===8&&!clients[tn],parOk=nouv&&pt.length===8&&pt!==tn&&clients[pt];
     if(cpar.trim()&&nouv&&!parOk){toast("Numéro du parrain inconnu : vérifiez ou effacez-le");return}
-    jour.ventes.push({t:Date.now(),coif,items:panier.map(i=>({...i})),total:tot,remise,pay:paie,tel:tn,nom:cnom.trim(),parr:cbon||undefined});saveJ();
+    const pr=promoSel();
+    if(pr&&pr.pack&&tn.length!==8){toast(pr.titre+" : tapez le numéro du client");return}
+    if(pr&&pr.pack&&!panier.some(i=>i.k==="s")){toast(pr.titre+" : ajoutez la coupe");return}
+    jour.ventes.push({t:Date.now(),coif,items:panier.map(i=>({...i})),total:tot,remise,pay:paie,tel:tn,nom:cnom.trim(),parr:cbon||undefined,promo:pr?pr.id:undefined,paquet:cpack||undefined});saveJ();
+    if(pr){pr.n=(pr.n||0)+1;pr.ca=(pr.ca||0)+tot}
     if(parOk){const pa=clients[pt];pa.bonus=(pa.bonus||0)+1;pa.filleuls=(pa.filleuls||0)+1;dernierPar=pt}else dernierPar=null;
     panier.filter(i=>i.k==="p").forEach(i=>{const p=conf.produits.find(x=>x.id===i.id);if(p&&p.stock!=null)p.stock=Math.max(0,p.stock-i.q)});saveConf();
-    if(tn.length===8){const c=clients[tn]||{nom:"",v:0,prem:Date.now()};c.v++;c.der=Date.now();c.dep=(c.dep||0)+tot;c.coif=coif;if(cnom.trim())c.nom=cnom.trim();if(cok)c.ok=true;sansNum=null;if(parOk)c.par=pt;if(cbon&&c.bonus>0)c.bonus--;const an=lireAnniv(cann);if(an)c.anniv=an;clients[tn]=c;saveC();dernier=tn}else{dernier=null;sansNum=jour.ventes[jour.ventes.length-1].t}
+    if(tn.length===8){const c=clients[tn]||{nom:"",v:0,prem:Date.now()};c.v++;c.der=Date.now();c.dep=(c.dep||0)+tot;c.coif=coif;if(cnom.trim())c.nom=cnom.trim();if(cok)c.ok=true;sansNum=null;if(parOk)c.par=pt;if(cbon&&c.bonus>0)c.bonus--;if(cpack&&c.pack>0)c.pack--;if(pr&&pr.pack)c.pack=(c.pack||0)+(Number(pr.pack.credits)||0);const an=lireAnniv(cann);if(an)c.anniv=an;clients[tn]=c;saveC();dernier=tn}else{dernier=null;sansNum=jour.ventes[jour.ventes.length-1].t}
     if(rdvLie){const r=rdv.find(x=>x.id===rdvLie);if(r)r.st="venu";saveR()}
-    toast("Encaissé · "+F(tot)+(remise?" (fidélité)":""));panier=[];offrir=false;ctel="";cnom="";cok=false;cann="";cpar="";cbon=false;rdvLie=null;paie="Espèces";render();scrollTo({top:0,behavior:"smooth"});return}
+    toast("Encaissé · "+F(tot)+(pr?" (promo)":remise>0?" (réduction)":""));panier=[];offrir=false;cpromo="";cpack=false;ctel="";cnom="";cok=false;cann="";cpar="";cbon=false;rdvLie=null;paie="Espèces";render();scrollTo({top:0,behavior:"smooth"});return}
   if(a.annulok){const t=+a.annulok,el=document.getElementById("annCode");verifierCode(el?el.value:"").then(okc=>{if(!okc){essaiRate();toast("Code incorrect");return}annuler(t,"gérant");annulCode=null;render()});return}
   if(a.annul){const t=+a.annul;if(confAnnul===t){if(!ouvert&&Date.now()-t>2*60000){annulCode=t;confAnnul=null;return render()}annuler(t,ouvert?"gérant":"caisse");confAnnul=null;return render()}else confAnnul=t;return render()}
   if("addrdv" in a){const nom=document.getElementById("rNom").value.trim(),h=document.getElementById("rH").value,d=document.getElementById("rDate").value;if(!nom||!h||!d){toast("Prénom, date et heure obligatoires");return}
