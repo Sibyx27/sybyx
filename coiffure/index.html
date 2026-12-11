@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PppSbUKFZK1MwyHmDJaMP1YHZqvmkX8iB3SWa1sshko=' 'sha256-cVK3rex/hHLSP+l+rB0sdhGrvPSOTKx3u5sE9hrFqAM='; worker-src 'self'; manifest-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PppSbUKFZK1MwyHmDJaMP1YHZqvmkX8iB3SWa1sshko=' 'sha256-Zo8JSAe1Fq0wdVJ2K7sbGhHjQ8Wjtkhhjk3ckbgURvE='; worker-src 'self'; manifest-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
@@ -61,7 +61,7 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var
 .demo button{font-weight:700;text-decoration:underline}
 
 nav.bas{position:fixed;left:0;right:0;bottom:0;z-index:7;background:var(--surface);border-top:1px solid var(--ligne);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
-nav.bas .in{max-width:580px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+nav.bas .in{max-width:580px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr)}
 nav.bas button{position:relative}
 nav.bas .nb{position:absolute;top:2px;left:calc(50% + 6px);background:var(--rouge);color:#fff;font-size:10px;font-weight:700;min-width:17px;height:17px;border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 4px}
 .rang{font-family:var(--display);font-weight:800;font-size:22px;width:34px;text-align:center;flex-shrink:0;color:var(--bleu)}
@@ -339,7 +339,7 @@ const masque=t=>{t=String(t||"");return t.length===8?t.slice(0,2)+" •• •�
 // Verrouillage automatique de l'espace gérant après 5 minutes sans toucher l'écran
 let derniereAction=Date.now();
 ["pointerdown","keydown"].forEach(ev=>addEventListener(ev,()=>derniereAction=Date.now(),true));
-setInterval(()=>{if(ouvert&&Date.now()-derniereAction>5*60000){ouvert=false;if(vue==="gerant"||vue==="clients"){if(vue==="gerant")vue="caisse";render()}toast("Espace gérant verrouillé")}},15000);
+setInterval(()=>{if(ouvert&&Date.now()-derniereAction>5*60000){ouvert=false;if(vue==="gerant"||vue==="clients"||vue==="depenses"){if(vue==="gerant"||vue==="depenses")vue="caisse";render()}toast("Espace gérant verrouillé")}},15000);
 const listeCli=()=>Object.entries(clients).map(([t,c])=>({t,...c}));
 const prenom=c=>((c&&c.nom)||"").replace(" (exemple)","").trim().split(/\s+/)[0]||"";
 const dateC=t=>new Date(t).toLocaleDateString("fr-FR",{day:"numeric",month:"short",year:new Date(t).getFullYear()===new Date().getFullYear()?undefined:"numeric"});
@@ -460,6 +460,13 @@ function bilanDep(p){const js=joursPeriode(p),av=joursPeriode(p,true),cat={},lis
   js.forEach(x=>{const st=stats(x.j);ca+=st.ca;dep+=st.dep;avc+=st.avances;x.dep=st.dep;(x.j.dep||[]).forEach(d=>{cat[d.cat]=(cat[d.cat]||0)+d.m;liste.push({...d,k:x.k})})});
   const depAvant=av.reduce((a,x)=>a+(x.j.dep||[]).reduce((b,d)=>b+d.m,0),0);
   return{js,dep,ca,avc,cat,depAvant,liste:liste.sort((a,b)=>b.t-a.t)}}
+// Onglet « Dépenses » de la barre du bas (demande du gérant, 11/12/2026) : saisie + suivi au même endroit
+function vDepenses(){const s=stats(jour);let h="";
+    h+=`<h2>Ajouter une dépense</h2><div class="form"><select id="dCat">${CATS.map(c=>`<option>${c}</option>`).join("")}</select><input id="dM" type="number" min="0" inputmode="numeric" placeholder="Montant F"><input id="dN" class="full" placeholder="Détail"><label class="full sous" style="display:flex;gap:8px;align-items:center"><input id="dEsp" type="checkbox" checked style="width:auto"> Payée avec l'argent de la caisse</label><button class="btn full" data-dep>Enregistrer</button></div>`;
+    h+=`<h2>Dépenses du jour <small>${F(s.dep)}</small></h2><div class="liste">`+(jour.dep.length?jour.dep.map((d,i)=>`<div class="li"><span class="h num">${H(d.t)}</span><span class="d">${d.cat}<small>${esc(d.note)}${d.esp===false?" · hors caisse":""}</small></span><span class="m num">${F(d.m)}</span><button class="mini" data-deldep="${i}">Retirer</button></div>`).join(""):`<div class="vide">Aucune dépense.</div>`)+`</div>`;
+  
+  h+=vSuiviDep();
+  return h}
 function vSuiviDep(){const P={"7":"1 semaine","14":"2 semaines","21":"3 semaines","mois":"Ce mois"},b=bilanDep(perDep),jr=b.js.length;
   const du=b.js[0].d.toLocaleDateString("fr-FR",{day:"numeric",month:"short"}),au=b.js[jr-1].d.toLocaleDateString("fr-FR",{day:"numeric",month:"short"});
   let h=`<h2>Suivi des dépenses <small>en direct</small></h2><div class="tabs">${Object.entries(P).map(([k,l])=>`<button data-perdep="${k}" aria-pressed="${k===perDep}">${l}</button>`).join("")}</div>`;
@@ -495,6 +502,7 @@ const ICON={caisse:'<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height
   rdv:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>',
   clients:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .6 3 2.8 3 6"/></svg>',
   gerant:'<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+  depenses:'<svg viewBox="0 0 24 24"><path d="M4 7h15a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a2 2 0 0 1 2-2h11v3"/><path d="M16 13.5h2"/></svg>',
   attente:'<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>'};
 function render(){
   if(cleJ()!==cle){cle=cleJ();jour=lire("cf1:j:"+cle,{ventes:[],dep:[],fond:null,reel:null})}
@@ -504,10 +512,10 @@ function render(){
   if(conf.assistant){document.getElementById("bandeau").innerHTML="";document.getElementById("nav").innerHTML="";document.getElementById("panier").hidden=true;document.getElementById("app").innerHTML=vAssistant();document.body.style.paddingBottom="40px";return}
   document.getElementById("date").textContent=new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
   document.getElementById("bandeau").innerHTML=conf.demo?`<div class="demo"><span>Démo SIBYX : vrais tarifs du salon, clients et ventes d'exemple.</span>${confReset?`<button data-reset2>Oui, tout effacer</button><button data-reset0>Annuler</button>`:`<button data-reset>Effacer et démarrer pour de vrai</button>`}</div>`:"";
-  const L={caisse:"Caisse",attente:"Attente",rdv:"RDV",clients:"Clients",gerant:"Gérant"},nbAtt=enAttente().length;
+  const L={caisse:"Caisse",attente:"Attente",rdv:"RDV",clients:"Clients",depenses:"Dépenses",gerant:"Gérant"},nbAtt=enAttente().length;
   document.getElementById("nav").innerHTML=Object.keys(L).map(k=>`<button data-vue="${k}" aria-pressed="${k===vue}">${ICON[k]}${L[k]}${k==="attente"&&nbAtt?`<span class="nb">${nbAtt}</span>`:""}</button>`).join("");
   const app=document.getElementById("app");
-  app.innerHTML=vue==="caisse"?vCaisse():vue==="attente"?vAttente():vue==="rdv"?vRdv():vue==="clients"?vClients():(ouvert?vGerant():vVerrou());
+  app.innerHTML=vue==="caisse"?vCaisse():vue==="attente"?vAttente():vue==="rdv"?vRdv():vue==="clients"?vClients():vue==="depenses"?(ouvert?vDepenses():vVerrou("Dépenses")):(ouvert?vGerant():vVerrou());
   document.getElementById("panier").hidden=vue!=="caisse";
   document.body.style.paddingBottom=vue==="caisse"?"270px":"110px";
   if(vue==="caisse")rPanier();
@@ -649,10 +657,10 @@ function vAssistant(){
   if(etapeA===4)return pas+`<h2>Sauvegarde du jour</h2><p class="note">Toutes les données restent <b>uniquement sur cet appareil</b>. Personne d'autre ne les voit, même pas SIBYX. Si l'appareil est perdu, cassé ou remis à zéro, seule la sauvegarde permet de tout récupérer.</p><p class="note">Chaque jour, un bouton « Sauvegarder » apparaîtra sur la caisse. Il crée un fichier protégé que vous gardez sur <b>votre</b> WhatsApp. Choisissez le mot de passe de ce fichier et <b>notez-le sur papier</b>, chez vous : sans lui, la sauvegarde ne s'ouvre pas.</p><div class="form"><input id="waS1" class="full" type="password" autocomplete="new-password" placeholder="Mot de passe de sauvegarde (8 caractères mini)"><input id="waS2" class="full" type="password" autocomplete="new-password" placeholder="Retaper le mot de passe"><button class="go full" data-assist="4">Terminer</button></div>`;
   return pas+`<h2>Code du gérant</h2><p class="note">Ce code protège la recette et les réglages. Choisissez-le vous-même et notez-le : il ne peut pas être récupéré.</p><div class="form"><input id="waCode" class="full" type="password" inputmode="numeric" placeholder="Code (6 à 8 chiffres)"><input id="waCode2" class="full" type="password" inputmode="numeric" placeholder="Retaper le code"><button class="sec" data-assist="retour">Retour</button><button class="go" data-assist="3">Suivant</button></div><p class="note">Les prix des prestations et les produits se changent ensuite dans Gérant → Réglages et Stock.</p>`;
 }
-function vVerrou(){return`<div class="verrou"><h2>Espace gérant</h2><label for="code" class="sous">Entrez le code</label><input id="code" type="password" inputmode="numeric" maxlength="8" autocomplete="off"><div class="err" id="err">${blocageRestant()?"Trop d'essais. Réessayez dans "+Math.ceil(blocageRestant()/60000)+" min.":""}</div><button class="go" data-ouvrir style="max-width:200px">Ouvrir</button>${conf.demo?`<p class="note">Code de la démo : 1234</p>`:""}</div>`}
+function vVerrou(titre){return`<div class="verrou"><h2>${titre||"Espace gérant"}</h2>${titre?`<p class="note">Réservé au gérant : même code que l'espace Gérant.</p>`:""}<label for="code" class="sous">Entrez le code</label><input id="code" type="password" inputmode="numeric" maxlength="8" autocomplete="off"><div class="err" id="err">${blocageRestant()?"Trop d'essais. Réessayez dans "+Math.ceil(blocageRestant()/60000)+" min.":""}</div><button class="go" data-ouvrir style="max-width:200px">Ouvrir</button>${conf.demo?`<p class="note">Code de la démo : 1234</p>`:""}</div>`}
 
 function vGerant(){
-  const T={bilan:"Bilan",msg:"Messages",coif:"Coiffeurs",dep:"Dépenses",caisse:"Caisse",stock:"Stock",mat:"Matériel",histo:"7 jours",rat:"Jours passés",reglages:"Réglages"};
+  const T={bilan:"Bilan",msg:"Messages",coif:"Coiffeurs",caisse:"Caisse",stock:"Stock",mat:"Matériel",histo:"7 jours",rat:"Jours passés",reglages:"Réglages"};
   let h=(!conf.demo&&conf.codeDefaut)?`<div class="alerte-code">Le code est encore 1234, connu de tous. Changez-le dans <b>Réglages</b>.</div>`:(!conf.demo&&conf.codeCourt)?`<div class="alerte-code">Votre code est trop court. Passez à un code de <b>6 chiffres</b> dans Réglages.</div>`:"";
   h+=bandeauSauv();
   h+=`<div class="tabs">${Object.entries(T).map(([k,l])=>`<button data-tab="${k}" aria-pressed="${k===onglet}">${l}</button>`).join("")}<button data-fermer>Verrouiller</button></div>`;
@@ -680,11 +688,6 @@ function vGerant(){
     const avj=jour.av||[];
     if(avj.length)h+=`<h2>Avances d'aujourd'hui</h2><div class="liste">`+avj.map((a,i)=>`<div class="li"><span class="h num">${H(a.t)}</span><span class="d">${esc(coifN(a.coif))}<small>${esc(a.note||"")}${a.esp===false?" · hors caisse":""}</small></span><span class="m num">${F(a.m)}</span><button class="mini${confDel==="a:"+i?" danger":""}" data-delav="${i}">${confDel==="a:"+i?"Confirmer":"×"}</button></div>`).join("")+`</div>`;
     h+=`<h2>Sur 7 jours</h2>`+actifs(conf.coiffeurs).map(c=>`<div class="ligneb"><span>${esc(c.n)}</span><span class="num">${F(sem[c.id])}</span><small>Part coiffeur : ${F(Math.round((sem[c.id]||0)*c.pct/100))}</small></div>`).join("");
-  }
-  if(onglet==="dep"){
-    h+=vSuiviDep();
-    h+=`<h2>Ajouter une dépense</h2><div class="form"><select id="dCat">${CATS.map(c=>`<option>${c}</option>`).join("")}</select><input id="dM" type="number" min="0" inputmode="numeric" placeholder="Montant F"><input id="dN" class="full" placeholder="Détail"><label class="full sous" style="display:flex;gap:8px;align-items:center"><input id="dEsp" type="checkbox" checked style="width:auto"> Payée avec l'argent de la caisse</label><button class="btn full" data-dep>Enregistrer</button></div>`;
-    h+=`<h2>Dépenses du jour <small>${F(s.dep)}</small></h2><div class="liste">`+(jour.dep.length?jour.dep.map((d,i)=>`<div class="li"><span class="h num">${H(d.t)}</span><span class="d">${d.cat}<small>${esc(d.note)}${d.esp===false?" · hors caisse":""}</small></span><span class="m num">${F(d.m)}</span><button class="mini" data-deldep="${i}">Retirer</button></div>`).join(""):`<div class="vide">Aucune dépense.</div>`)+`</div>`;
   }
   if(onglet==="caisse"){
     h+=`<h2>Caisse espèces</h2><div class="form"><label class="sous" for="fond">Fond du matin</label><label class="sous" for="reel">Comptage du soir</label><input id="fond" type="number" inputmode="numeric" value="${jour.fond??""}"><input id="reel" type="number" inputmode="numeric" value="${jour.reel??""}"><button class="btn full" data-caisse>Enregistrer</button></div>`;

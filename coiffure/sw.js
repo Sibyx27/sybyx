@@ -1,7 +1,7 @@
 // Appli salon de coiffure — mode hors-ligne.
 // Avec internet : on prend toujours la dernière version (et on la garde en réserve).
 // Sans internet : on sert la copie gardée sur l'appareil.
-const RESERVE = "coiffure-v9";
+const RESERVE = "coiffure-v10";
 const FICHIERS = ["./", "./index.html", "./manifest.webmanifest", "./icone.svg", "./icone-192.png", "./icone-512.png",
   "./polices/figtree-latin-wght-normal.woff2", "./polices/figtree-latin-ext-wght-normal.woff2",
   "./polices/bricolage-grotesque-latin-wght-normal.woff2", "./polices/bricolage-grotesque-latin-ext-wght-normal.woff2"];
@@ -20,7 +20,7 @@ self.addEventListener("fetch", e => {
   const r = e.request;
   if (r.method !== "GET") return;
   e.respondWith(
-    fetch(r).then(rep => {
+    (new URL(r.url).origin === location.origin ? fetch(r.url, { cache: "no-cache" }) : fetch(r)).then(rep => {
       if (rep && (rep.ok || rep.type === "opaque")) {
         const copie = rep.clone();
         caches.open(RESERVE).then(c => c.put(r, copie));
