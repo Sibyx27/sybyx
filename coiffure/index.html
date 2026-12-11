@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PppSbUKFZK1MwyHmDJaMP1YHZqvmkX8iB3SWa1sshko=' 'sha256-Q9f6nMzRRzzzVeMo/7AdchQ7Lz6dO+Bo89cZ6mOknoQ='; worker-src 'self'; manifest-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PppSbUKFZK1MwyHmDJaMP1YHZqvmkX8iB3SWa1sshko=' 'sha256-cVK3rex/hHLSP+l+rB0sdhGrvPSOTKx3u5sE9hrFqAM='; worker-src 'self'; manifest-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
@@ -311,7 +311,7 @@ function semerDemo(){
 }
 
 // ———— État écran ————
-let vue="caisse", ouvert=false, onglet="bilan";
+let vue="caisse", ouvert=false, onglet="bilan", perDep="7";
 let panier=[], coif=null, paie="Espèces", ctel="", cnom="", offrir=false, rdvLie=null;
 // Carte famille : cqui = "" (le titulaire du numéro), l'id d'un enfant, ou "new" (nouvel enfant à créer)
 let cqui="", cenfNom="", dernierEnf=null;
@@ -448,6 +448,35 @@ function moisCoif(){const r={};actifs(conf.coiffeurs).forEach(c=>r[c.id]={ca:0,a
 function annuler(t,par){const v=jour.ventes.find(x=>x.t===t);if(!v||v.annule)return;v.annule=true;v.annuleA=Date.now();v.annulePar=par;
   v.items.filter(i=>i.k==="p").forEach(i=>{const p=conf.produits.find(x=>x.id===i.id);if(p&&p.stock!=null)p.stock+=i.q});saveConf();
   if(v.tel&&clients[v.tel]){if(v.enf){const e=enfants(clients[v.tel]).find(x=>x.id===v.enf);if(e)e.v=Math.max(0,(e.v||0)-1)}else clients[v.tel].v=Math.max(0,(clients[v.tel].v||0)-1);saveC()}saveJ();toast("Passage annulé")}
+// ———— Suivi des dépenses par période (demande du gérant, 11/12/2026) ————
+// 7, 14 ou 21 derniers jours (aujourd'hui compris), ou le mois en cours depuis le 1er.
+function joursPeriode(p,avant){const r=[],auj=new Date();auj.setHours(12,0,0,0);let debut,n;
+  if(p==="mois"){n=auj.getDate();debut=avant?new Date(auj.getFullYear(),auj.getMonth()-1,1,12):new Date(auj.getFullYear(),auj.getMonth(),1,12);
+    if(avant)n=Math.min(n,new Date(auj.getFullYear(),auj.getMonth(),0).getDate())}
+  else{n=+p;debut=new Date(auj);debut.setDate(auj.getDate()-n+1-(avant?n:0))}
+  for(let i=0;i<n;i++){const d=new Date(debut);d.setDate(debut.getDate()+i);const k=cleJ(d);r.push({d,k,j:k===cle?jour:lire("cf1:j:"+k,{ventes:[],dep:[]})})}
+  return r}
+function bilanDep(p){const js=joursPeriode(p),av=joursPeriode(p,true),cat={},liste=[];let dep=0,ca=0,avc=0;
+  js.forEach(x=>{const st=stats(x.j);ca+=st.ca;dep+=st.dep;avc+=st.avances;x.dep=st.dep;(x.j.dep||[]).forEach(d=>{cat[d.cat]=(cat[d.cat]||0)+d.m;liste.push({...d,k:x.k})})});
+  const depAvant=av.reduce((a,x)=>a+(x.j.dep||[]).reduce((b,d)=>b+d.m,0),0);
+  return{js,dep,ca,avc,cat,depAvant,liste:liste.sort((a,b)=>b.t-a.t)}}
+function vSuiviDep(){const P={"7":"1 semaine","14":"2 semaines","21":"3 semaines","mois":"Ce mois"},b=bilanDep(perDep),jr=b.js.length;
+  const du=b.js[0].d.toLocaleDateString("fr-FR",{day:"numeric",month:"short"}),au=b.js[jr-1].d.toLocaleDateString("fr-FR",{day:"numeric",month:"short"});
+  let h=`<h2>Suivi des dépenses <small>en direct</small></h2><div class="tabs">${Object.entries(P).map(([k,l])=>`<button data-perdep="${k}" aria-pressed="${k===perDep}">${l}</button>`).join("")}</div>`;
+  h+=`<p class="note">Du ${du} au ${au} (${jr} jour${jr>1?"s":""}). Les chiffres changent dès qu'une dépense est ajoutée.</p>`;
+  const ec=b.dep-b.depAvant,reste=b.ca-b.dep;
+  h+=`<div class="kpis"><div class="kpi fort"><div class="l">Dépenses</div><div class="v num">${F(b.dep)}</div>${b.depAvant||b.dep?`<small class="sous">${ec===0?"Pareil que":ec>0?"+"+F(ec)+" par rapport à":F(ec)+" par rapport à"} la période d'avant</small>`:""}</div>
+    <div class="kpi"><div class="l">Moyenne par jour</div><div class="v num">${F(Math.round(b.dep/jr))}</div></div>
+    <div class="kpi"><div class="l">Recette</div><div class="v num">${F(b.ca)}</div></div>
+    <div class="kpi" style="grid-column:1/-1"><div class="l">Reste (recette − dépenses)</div><div class="v num" style="color:${reste<0?"var(--rouge)":"var(--ok)"}">${F(reste)}</div></div></div>`;
+  if(b.avc)h+=`<p class="note">Avances données aux coiffeurs sur la période : <b>${F(b.avc)}</b> (comptées à part, voir Coiffeurs).</p>`;
+  const mx=Math.max(1,...b.js.map(x=>x.dep)),pas=jr>14?3:jr>7?2:1;
+  h+=`<div class="histo">${b.js.map((x,i)=>`<div><em class="num">${x.dep&&jr<=7?Math.round(x.dep/100)/10+"k":""}</em><i class="${x.k===cle?"auj":""}" style="height:${x.dep/mx*100}%"></i><span>${(jr-1-i)%pas===0?(jr<=7?x.d.toLocaleDateString("fr-FR",{weekday:"short"}).replace(".",""):x.d.getDate()):"&nbsp;"}</span></div>`).join("")}</div>`;
+  const cats=Object.entries(b.cat).sort((a,c)=>c[1]-a[1]);
+  h+=`<h2>Par type de dépense</h2>`+(cats.length?cats.map(([c,m])=>`<div class="ligneb"><span>${esc(c)}</span><span class="num">${F(m)}</span><small>${Math.round(m/b.dep*100)} % des dépenses</small><span class="t"><i style="width:${m/b.dep*100}%"></i></span></div>`).join(""):`<div class="vide">Aucune dépense sur cette période.</div>`);
+  if(b.liste.length)h+=`<h2>Toutes les dépenses de la période <small>${b.liste.length}</small></h2><div class="liste">`+b.liste.map(d=>`<div class="li"><span class="h num">${new Date(d.t).toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit"})}</span><span class="d">${esc(d.cat)}<small>${esc(d.note)}${d.esp===false?" · hors caisse":""}</small></span><span class="m num">${F(d.m)}</span></div>`).join("")+`</div>`;
+  return h}
+
 function stats(j){
   const v=j.ventes.filter(x=>!x.annule), ca=v.reduce((a,x)=>a+x.total,0), dep=j.dep.reduce((a,x)=>a+x.m,0);
   const pay={}, parC={}; let serv=0, prod=0, cout=0, nCli=0;
@@ -653,6 +682,7 @@ function vGerant(){
     h+=`<h2>Sur 7 jours</h2>`+actifs(conf.coiffeurs).map(c=>`<div class="ligneb"><span>${esc(c.n)}</span><span class="num">${F(sem[c.id])}</span><small>Part coiffeur : ${F(Math.round((sem[c.id]||0)*c.pct/100))}</small></div>`).join("");
   }
   if(onglet==="dep"){
+    h+=vSuiviDep();
     h+=`<h2>Ajouter une dépense</h2><div class="form"><select id="dCat">${CATS.map(c=>`<option>${c}</option>`).join("")}</select><input id="dM" type="number" min="0" inputmode="numeric" placeholder="Montant F"><input id="dN" class="full" placeholder="Détail"><label class="full sous" style="display:flex;gap:8px;align-items:center"><input id="dEsp" type="checkbox" checked style="width:auto"> Payée avec l'argent de la caisse</label><button class="btn full" data-dep>Enregistrer</button></div>`;
     h+=`<h2>Dépenses du jour <small>${F(s.dep)}</small></h2><div class="liste">`+(jour.dep.length?jour.dep.map((d,i)=>`<div class="li"><span class="h num">${H(d.t)}</span><span class="d">${d.cat}<small>${esc(d.note)}${d.esp===false?" · hors caisse":""}</small></span><span class="m num">${F(d.m)}</span><button class="mini" data-deldep="${i}">Retirer</button></div>`).join(""):`<div class="vide">Aucune dépense.</div>`)+`</div>`;
   }
@@ -811,6 +841,7 @@ document.addEventListener("click",e=>{const l=e.target.closest("a[data-env]");if
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="code")document.querySelector("[data-ouvrir]").click()});
 document.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;const a=b.dataset;
+  if(a.perdep){perDep=a.perdep;return render()}
   if(a.vue){confDel=null;editProd=null;vue=a.vue;confAnnul=null;ficheTel=null;confSup=false;return render()}
   if(a.vis&&ficheTel&&ouvert){const c=clients[ficheTel];c.v=Math.max(0,(c.v||0)+(+a.vis));saveC();toast(c.v+" visite"+(c.v>1?"s":""));return render()}
   if(a.cestlui&&ficheTel){const[k,t]=a.cestlui.split("|"),j=k==="cf1:j:"+cle?jour:lire(k,null),x=j&&j.ventes.find(v=>v.t===+t&&!v.tel);if(!x){toast("Passage introuvable");return render()}
